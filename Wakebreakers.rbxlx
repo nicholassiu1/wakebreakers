@@ -1,0 +1,4000 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <Color3 name="Ambient">
+        <R>0.36</R>
+        <G>0.34</G>
+        <B>0.42</B>
+      </Color3>
+      <float name="Brightness">2.6</float>
+      <float name="ClockTime">16.6</float>
+      <float name="GeographicLatitude">24</float>
+      <bool name="GlobalShadows">true</bool>
+      <Color3 name="OutdoorAmbient">
+        <R>0.5</R>
+        <G>0.47</G>
+        <B>0.55</B>
+      </Color3>
+    </Properties>
+    <Item class="Atmosphere" referent="1">
+      <Properties>
+        <string name="Name">Atmosphere</string>
+        <Color3 name="Color">
+          <R>0.98</R>
+          <G>0.83</G>
+          <B>0.7</B>
+        </Color3>
+        <Color3 name="Decay">
+          <R>0.42</R>
+          <G>0.5</G>
+          <B>0.62</B>
+        </Color3>
+        <float name="Density">0.27</float>
+        <float name="Glare">0.3</float>
+        <float name="Haze">1.4</float>
+        <float name="Offset">0.2</float>
+      </Properties>
+    </Item>
+    <Item class="BloomEffect" referent="2">
+      <Properties>
+        <string name="Name">Bloom</string>
+        <float name="Intensity">0.35</float>
+        <float name="Size">22</float>
+        <float name="Threshold">1.6</float>
+      </Properties>
+    </Item>
+    <Item class="ColorCorrectionEffect" referent="3">
+      <Properties>
+        <string name="Name">Grade</string>
+        <float name="Contrast">0.08</float>
+        <float name="Saturation">0.16</float>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="Players" referent="4">
+    <Properties>
+      <string name="Name">Players</string>
+      <bool name="CharacterAutoLoads">false</bool>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="5">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="6">
+      <Properties>
+        <string name="Name">Remotes</string>
+      </Properties>
+      <Item class="RemoteEvent" referent="7">
+        <Properties>
+          <string name="Name">Buy</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteFunction" referent="8">
+        <Properties>
+          <string name="Name">ChooseCharacter</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="9">
+        <Properties>
+          <string name="Name">Drop</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="10">
+        <Properties>
+          <string name="Name">Effect</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="11">
+        <Properties>
+          <string name="Name">FireCannon</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="12">
+        <Properties>
+          <string name="Name">Helm</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="13">
+        <Properties>
+          <string name="Name">Impulse</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="14">
+        <Properties>
+          <string name="Name">LeaveStation</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="15">
+        <Properties>
+          <string name="Name">Notify</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="16">
+        <Properties>
+          <string name="Name">Recall</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="17">
+        <Properties>
+          <string name="Name">UseAbility</string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="18">
+      <Properties>
+        <string name="Name">Shared</string>
+      </Properties>
+      <Item class="ModuleScript" referent="19">
+        <Properties>
+          <string name="Name">Characters</string>
+          <string name="Source"><![CDATA[-- The cast: 4 crews x 4 originals. Abilities are data, run by server/Combat.luau.
+-- Ability kinds: slash, projectile, dash, nova, zone, buff, repair, blink
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+local Characters = {}
+
+Characters.Factions = {
+	{
+		id = "Rustwake", name = "Rustwake Salvage", tag = "Pirates",
+		blurb = "Wreck-divers who sail on boiler steam and bad debts.",
+		color = rgb(214, 92, 48), sail = rgb(236, 214, 176), hull = rgb(104, 62, 40), brick = "Bright orange",
+	},
+	{
+		id = "Reedshade", name = "Reedshade Clan", tag = "Ninja",
+		blurb = "Marsh spies who learned to run on water and never stopped.",
+		color = rgb(108, 158, 74), sail = rgb(58, 78, 62), hull = rgb(58, 52, 46), brick = "Bright green",
+	},
+	{
+		id = "Lantern", name = "The Lantern Court", tag = "Spirit blades",
+		blurb = "Ferrymen of the drowned. Every sword was once a bell.",
+		color = rgb(236, 184, 72), sail = rgb(246, 238, 218), hull = rgb(150, 126, 96), brick = "Bright yellow",
+	},
+	{
+		id = "Knot", name = "The Knot Society", tag = "Sorcerers",
+		blurb = "Scholars who tie bargains into the sea and hate loose ends.",
+		color = rgb(150, 92, 210), sail = rgb(72, 44, 104), hull = rgb(52, 44, 70), brick = "Bright violet",
+	},
+}
+
+Characters.List = {
+	-- PIRATES -----------------------------------------------------------------
+	{
+		id = "Juno", name = "Juno Brasswick", title = "Diver Captain", faction = "Rustwake", health = 120, speed = 16,
+		color = rgb(230, 160, 60), basic = { damage = 14, range = 8, angle = 110 },
+		abilities = {
+			{ name = "Drag Anchor", desc = "Throw a chained anchor that hauls enemies to you.", kind = "projectile", cd = 7, speed = 130, damage = 18, blast = 5, hull = 12, pull = 70, size = 1.6 },
+			{ name = "Pressure Drop", desc = "Vent the diving rig in a crushing burst.", kind = "nova", cd = 13, radius = 17, damage = 32, knock = 60 },
+		},
+	},
+	{
+		id = "Tobiah", name = "Tobiah Crane", title = "Boiler Stoker", faction = "Rustwake", health = 130, speed = 15,
+		color = rgb(255, 110, 50), basic = { damage = 16, range = 7, angle = 100 },
+		abilities = {
+			{ name = "Full Steam", desc = "Burst forward, scalding anyone in the way.", kind = "dash", cd = 6, power = 105, damage = 22, radius = 7 },
+			{ name = "Scald Cloud", desc = "Leave a cloud of boiling steam.", kind = "zone", cd = 14, radius = 13, duration = 6, damage = 7, slow = 0.7 },
+		},
+	},
+	{
+		id = "Perpetua", name = "Perpetua Gale", title = "Kite Rigger", faction = "Rustwake", health = 95, speed = 18,
+		color = rgb(120, 215, 240), basic = { damage = 11, range = 9, angle = 120 },
+		abilities = {
+			{ name = "Updraft", desc = "Catch the wind and launch high.", kind = "dash", cd = 6, power = 55, up = 85, damage = 10, radius = 8 },
+			{ name = "Crosswind", desc = "A gale that sweeps decks clear.", kind = "slash", cd = 10, damage = 18, range = 26, angle = 70, knock = 95 },
+		},
+	},
+	{
+		id = "Nils", name = "Old Nils Barnacle", title = "Shipwright", faction = "Rustwake", health = 125, speed = 15,
+		color = rgb(190, 200, 120), basic = { damage = 17, range = 7, angle = 95 },
+		abilities = {
+			{ name = "Patch Job", desc = "Seal a leak and pump out water from any deck you stand on.", kind = "repair", cd = 16, leaks = 1, water = 25, heal = 20, radius = 16 },
+			{ name = "Hammerfall", desc = "Slam the deck and stagger everyone near.", kind = "nova", cd = 12, radius = 14, damage = 28, stun = 1.2 },
+		},
+	},
+	-- NINJA -------------------------------------------------------------------
+	{
+		id = "Isao", name = "Isao Fen", title = "Heron Spear", faction = "Reedshade", health = 100, speed = 19,
+		color = rgb(200, 225, 235), basic = { damage = 13, range = 11, angle = 50 },
+		abilities = {
+			{ name = "Heron Lunge", desc = "Strike from far away in one stride.", kind = "dash", cd = 5, power = 120, damage = 24, radius = 6 },
+			{ name = "Quill Volley", desc = "Five feather needles in a fan.", kind = "projectile", cd = 8, speed = 170, damage = 11, count = 5, spread = 0.12, blast = 2.5, hull = 2, size = 0.5 },
+		},
+	},
+	{
+		id = "Mirei", name = "Mirei Usuba", title = "Moth Whisperer", faction = "Reedshade", health = 90, speed = 19,
+		color = rgb(196, 170, 230), basic = { damage = 12, range = 7, angle = 110 },
+		abilities = {
+			{ name = "Dust Veil", desc = "Moth dust that chokes and slows.", kind = "zone", cd = 11, radius = 15, duration = 7, damage = 4, slow = 0.45, reach = 60 },
+			{ name = "Thousand Wings", desc = "Scatter into moths: run faster, take less damage.", kind = "buff", cd = 15, duration = 5, speed = 1.55, armor = 0.5 },
+		},
+	},
+	{
+		id = "Goro", name = "Goro Tanuma", title = "Stone Lantern", faction = "Reedshade", health = 150, speed = 14,
+		color = rgb(150, 190, 120), basic = { damage = 18, range = 7, angle = 95 },
+		abilities = {
+			{ name = "Lantern Hurl", desc = "Lob a burning stone lantern. Hurts ships.", kind = "projectile", cd = 9, speed = 105, gravity = 70, damage = 30, blast = 11, hull = 24, size = 2.4 },
+			{ name = "Garden Stance", desc = "Root down and shrug off blows.", kind = "buff", cd = 16, duration = 6, speed = 0.8, armor = 0.25, regen = 6 },
+		},
+	},
+	{
+		id = "Suzu", name = "Suzu Hane", title = "Parasol Blade", faction = "Reedshade", health = 100, speed = 18,
+		color = rgb(240, 110, 130), basic = { damage = 13, range = 8, angle = 130 },
+		abilities = {
+			{ name = "Pinwheel", desc = "Send a razor parasol spinning.", kind = "projectile", cd = 6, speed = 95, damage = 24, blast = 6, hull = 6, size = 2.2 },
+			{ name = "Petal Turn", desc = "A full spin that throws foes back.", kind = "nova", cd = 10, radius = 13, damage = 22, knock = 70 },
+		},
+	},
+	-- SPIRIT BLADES -----------------------------------------------------------
+	{
+		id = "Ilse", name = "Ilse Thorne", title = "Glass Warden", faction = "Lantern", health = 115, speed = 16,
+		color = rgb(150, 235, 220), basic = { damage = 17, range = 10, angle = 110 },
+		abilities = {
+			{ name = "Shatterline", desc = "The greatsword breaks into flying glass.", kind = "projectile", cd = 8, speed = 140, damage = 14, count = 3, spread = 0.09, blast = 4, hull = 7, size = 1.2 },
+			{ name = "Clear Verdict", desc = "One huge cleaving stroke.", kind = "slash", cd = 12, damage = 42, range = 17, angle = 90, knock = 35 },
+		},
+	},
+	{
+		id = "Caspian", name = "Caspian Rook", title = "Twin Forks", faction = "Lantern", health = 95, speed = 19,
+		color = rgb(110, 170, 255), basic = { damage = 11, range = 8, angle = 130 },
+		abilities = {
+			{ name = "Overtone", desc = "Ring both blades. The note stuns.", kind = "nova", cd = 11, radius = 15, damage = 16, stun = 1.5 },
+			{ name = "Half Step", desc = "Slip through the space between two notes.", kind = "blink", cd = 7, distance = 34, damage = 18, radius = 8 },
+		},
+	},
+	{
+		id = "Edda", name = "Edda Vane", title = "Candle Saint", faction = "Lantern", health = 100, speed = 16,
+		color = rgb(255, 214, 130), basic = { damage = 13, range = 8, angle = 100 },
+		abilities = {
+			{ name = "Vigil", desc = "Light a ring of candles that heals your crew.", kind = "zone", cd = 16, radius = 13, duration = 7, damage = 0, heal = 8 },
+			{ name = "Hot Wax", desc = "Molten wax that hardens round the feet.", kind = "projectile", cd = 8, speed = 120, gravity = 30, damage = 18, blast = 8, hull = 5, slow = 0.4, size = 1.4 },
+		},
+	},
+	{
+		id = "Bram", name = "Bram Oakes", title = "Toll Bearer", faction = "Lantern", health = 145, speed = 14,
+		color = rgb(222, 150, 60), basic = { damage = 19, range = 8, angle = 90 },
+		abilities = {
+			{ name = "Low Toll", desc = "Bell-hammer shockwave along the ground.", kind = "slash", cd = 9, damage = 28, range = 22, angle = 45, knock = 55, stun = 0.6 },
+			{ name = "Last Rites", desc = "Shield nearby crewmates with a held note.", kind = "buff", cd = 18, duration = 6, speed = 1.1, armor = 0.5, radius = 22 },
+		},
+	},
+	-- SORCERERS ---------------------------------------------------------------
+	{
+		id = "Odile", name = "Prof. Odile Marsh", title = "Chalk Geometer", faction = "Knot", health = 95, speed = 16,
+		color = rgb(240, 240, 250), basic = { damage = 12, range = 9, angle = 90 },
+		abilities = {
+			{ name = "Proof by Circle", desc = "Whatever stands in the circle is wrong.", kind = "zone", cd = 12, radius = 14, duration = 5, damage = 9, slow = 0.7, reach = 70 },
+			{ name = "Straight Line", desc = "The shortest path to someone's ribs.", kind = "projectile", cd = 7, speed = 240, damage = 30, blast = 3, hull = 10, size = 0.8 },
+		},
+	},
+	{
+		id = "Teo", name = "Teo Varga", title = "Debt Collector", faction = "Knot", health = 110, speed = 17,
+		color = rgb(250, 205, 80), basic = { damage = 14, range = 8, angle = 100 },
+		abilities = {
+			{ name = "Small Change", desc = "Flick a handful of cursed coins.", kind = "projectile", cd = 6, speed = 160, damage = 9, count = 6, spread = 0.1, blast = 2.5, hull = 3, size = 0.5 },
+			{ name = "Compound Interest", desc = "Call it in. Heals you for each foe hit.", kind = "nova", cd = 13, radius = 15, damage = 26, leech = 14 },
+		},
+	},
+	{
+		id = "Wren", name = "Wren Achterberg", title = "Mirror Thief", faction = "Knot", health = 90, speed = 19,
+		color = rgb(170, 225, 255), basic = { damage = 12, range = 7, angle = 120 },
+		abilities = {
+			{ name = "Through the Glass", desc = "Step into one mirror and out of another.", kind = "blink", cd = 6, distance = 42, damage = 12, radius = 7 },
+			{ name = "Seven Years", desc = "Throw a fan of unlucky shards.", kind = "projectile", cd = 9, speed = 150, damage = 10, count = 7, spread = 0.11, blast = 2.5, hull = 3, size = 0.6 },
+		},
+	},
+	{
+		id = "Dusk", name = "Dusk Ibarra", title = "Storm Bottler", faction = "Knot", health = 100, speed = 17,
+		color = rgb(130, 140, 255), basic = { damage = 12, range = 8, angle = 100 },
+		abilities = {
+			{ name = "Uncork", desc = "Lob a bottled squall. Very bad for ships.", kind = "projectile", cd = 10, speed = 110, gravity = 65, damage = 26, blast = 13, hull = 28, size = 1.6 },
+			{ name = "Popped Cork", desc = "Ride the recoil skyward.", kind = "dash", cd = 7, power = 60, up = 75, damage = 16, radius = 9 },
+		},
+	},
+}
+
+Characters.ById = {}
+for _, c in Characters.List do
+	Characters.ById[c.id] = c
+end
+Characters.FactionById = {}
+for _, f in Characters.Factions do
+	Characters.FactionById[f.id] = f
+end
+return Characters
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="20">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[-- All tuning numbers live here. Change these first when balancing.
+local Config = {
+	WATER_Y = 0,
+	OCEAN_DEPTH = 44,
+	WORLD_HALF = 1200, -- ocean reaches this far from the centre on each axis
+
+	SAFE_RADIUS = 175, -- no player-vs-player damage this close to the outpost
+	RESPAWN_TIME = 4,
+
+	Ship = {
+		REST_Y = 7,
+		RADIUS = 27, -- used for hitting islands and other ships
+		MAX_SPEED = 40,
+		ACCEL = 7,
+		BRAKE = 16,
+		TURN_RATE = 0.55,
+		MAX_LEAKS = 6,
+		DAMAGE_PER_LEAK = 25,
+		LEAK_RATE = 0.55, -- water % per second, per open leak
+		BAIL_AMOUNT = 14,
+		RESPAWN = 15,
+		CANNON_COOLDOWN = 2.2,
+		CANNON_SPEED = 190,
+		CANNON_GRAVITY = 60,
+		CANNON_DAMAGE = 30, -- to hulls
+		CANNON_BLAST = 7,
+		CANNON_SPLASH = 38, -- to people
+	},
+
+	Upgrades = {
+		Hull = { name = "Ironbark hull", desc = "-18% hull damage per level", cost = 250, max = 3 },
+		Sails = { name = "Stormcloth sails", desc = "+10% top speed per level", cost = 200, max = 3 },
+		Cannons = { name = "Long nines", desc = "+20% cannon damage per level", cost = 300, max = 3 },
+	},
+
+	Chests = {
+		{ name = "Driftwood Chest", value = 120, color = Color3.fromRGB(133, 94, 62), trim = Color3.fromRGB(150, 150, 155), weight = 6 },
+		{ name = "Gilded Chest", value = 260, color = Color3.fromRGB(104, 38, 44), trim = Color3.fromRGB(240, 190, 70), weight = 3 },
+		{ name = "Abyssal Chest", value = 600, color = Color3.fromRGB(24, 34, 58), trim = Color3.fromRGB(80, 235, 215), weight = 1 },
+	},
+
+	Enemy = { health = 70, damage = 9, speed = 13, sight = 65, reach = 6, cooldown = 1.5, reward = 15, campSize = 3, respawn = 70 },
+
+	Islands = {
+		{ name = "Lanternfall", x = 0, z = 0, r = 90, kind = "outpost" },
+		{ name = "Widow's Molar", x = 520, z = -330, r = 74, kind = "arch" },
+		{ name = "Saltbell", x = -480, z = -430, r = 66, kind = "bell" },
+		{ name = "The Leaning Isle", x = -650, z = 260, r = 80, kind = "tower" },
+		{ name = "Copperwreck", x = 160, z = 650, r = 72, kind = "wreck" },
+		{ name = "Mothgrove", x = 760, z = 330, r = 84, kind = "grove" },
+		{ name = "Nine Teeth", x = 60, z = -820, r = 70, kind = "teeth" },
+	},
+}
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="21">
+        <Properties>
+          <string name="Name">Costume</string>
+          <string name="Source"><![CDATA[-- Builds every character's look out of plain parts, so the game needs no uploaded assets.
+-- Each piece is { limb, shape, size, position, rotation in degrees, colour, material }.
+-- Limb space: -Z is forward, +X is the character's right.
+local Costume = {}
+
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+local v = Vector3.new
+local P, F, N, M, W, G =
+	Enum.Material.SmoothPlastic, Enum.Material.Fabric, Enum.Material.Neon, Enum.Material.Metal, Enum.Material.Wood, Enum.Material.Glass
+local ZERO = Vector3.zero
+
+local function add(t, limb, shape, size, pos, rot, color, mat)
+	table.insert(t, { limb = limb, shape = shape, size = size, pos = pos, rot = rot or ZERO, color = color, mat = mat or P })
+end
+
+-- shared pieces ---------------------------------------------------------------
+local function eyes(t, color)
+	for _, s in { -1, 1 } do
+		add(t, "Head", "Block", v(0.24, 0.32, 0.06), v(0.25 * s, 0.02, -0.6), v(0, -10 * s, 0), rgb(250, 250, 250))
+		add(t, "Head", "Block", v(0.15, 0.26, 0.06), v(0.24 * s, 0, -0.625), v(0, -10 * s, 0), color)
+		add(t, "Head", "Block", v(0.06, 0.08, 0.05), v(0.2 * s, 0.07, -0.655), v(0, -10 * s, 0), rgb(255, 255, 255))
+		add(t, "Head", "Block", v(0.3, 0.06, 0.08), v(0.25 * s, 0.2, -0.62), v(0, -10 * s, 6 * s), rgb(35, 28, 34))
+	end
+	add(t, "Head", "Block", v(0.2, 0.04, 0.04), v(0, -0.3, -0.6), nil, rgb(110, 52, 52))
+end
+local function cap(t, c)
+	add(t, "Head", "Egg", v(1.5, 1.25, 1.45), v(0, 0.3, 0.16), nil, c)
+end
+local function bangs(t, c, n, len)
+	for i = 1, n do
+		local a = (i - (n + 1) / 2) / n
+		add(t, "Head", "Wedge", v(1.15 / n + 0.06, len, 0.26), v(a * 1.15, 0.52 - len / 4, -0.5 + math.abs(a) * 0.3), v(180, -a * 50, a * 14), c)
+	end
+end
+local function spikes(t, c, list)
+	for _, s in list do -- { yaw, pitch, length }
+		local cf = CFrame.Angles(0, math.rad(s[1]), 0) * CFrame.Angles(math.rad(s[2]), 0, 0)
+		local p = v(0, 0.25, 0.1) + cf.LookVector * (0.45 + s[3] / 2)
+		add(t, "Head", "Wedge", v(0.5, 0.45, s[3]), p, v(s[2], s[1], 0), c)
+	end
+end
+local function coat(t, main, trim, len)
+	add(t, "Torso", "Block", v(2.12, 1.5, 1.12), v(0, 0.15, 0), nil, main, F)
+	add(t, "Torso", "Block", v(0.5, 1.52, 0.06), v(0, 0.15, -0.57), nil, trim, F)
+	add(t, "Torso", "Block", v(2.16, 0.22, 1.16), v(0, -0.62, 0), nil, trim, F)
+	for _, s in { -1, 1 } do
+		add(t, "Torso", "Block", v(0.95, len, 0.12), v(0.55 * s, -0.7 - len / 2, 0.58), v(-7, 0, 4 * s), main, F)
+		add(t, "Torso", "Block", v(0.12, len * 0.9, 0.85), v(1.08 * s, -0.7 - len * 0.45, 0.1), v(0, 0, 5 * s), main, F)
+	end
+end
+local function sleeves(t, c, cuff)
+	for _, l in { "RArm", "LArm" } do
+		add(t, l, "Block", v(1.12, 1.25, 1.12), v(0, 0.4, 0), nil, c, F)
+		add(t, l, "Block", v(1.2, 0.2, 1.2), v(0, -0.28, 0), nil, cuff, F)
+	end
+end
+local function boots(t, c)
+	for _, l in { "RLeg", "LLeg" } do
+		add(t, l, "Block", v(1.08, 0.75, 1.08), v(0, -0.6, 0), nil, c)
+		add(t, l, "Block", v(1.04, 0.3, 0.3), v(0, -0.84, -0.6), nil, c)
+	end
+end
+-- held weapons: +handle at the hand, business end toward -Z
+local function haft(t, len, back, c, w)
+	add(t, "RHand", "Block", v(w or 0.22, w or 0.22, len), v(0, 0, -len / 2 + back), nil, c, W)
+end
+
+local BRASS, STEEL, DARK = rgb(214, 160, 70), rgb(176, 186, 196), rgb(40, 36, 44)
+
+-- one look per character: skin, shirt, pants, build function ---------------------
+local Looks = {}
+
+Looks.Juno = { rgb(150, 98, 68), rgb(120, 62, 42), rgb(52, 60, 74), function(t)
+	eyes(t, rgb(190, 110, 30)) cap(t, rgb(48, 30, 32)) bangs(t, rgb(48, 30, 32), 4, 0.5)
+	add(t, "Head", "Egg", v(0.7, 0.7, 0.7), v(-0.55, 0.85, 0.3), nil, rgb(48, 30, 32))
+	add(t, "Head", "Egg", v(0.7, 0.7, 0.7), v(0.55, 0.85, 0.3), nil, rgb(48, 30, 32))
+	coat(t, rgb(150, 74, 44), BRASS, 1.1) sleeves(t, rgb(150, 74, 44), BRASS) boots(t, rgb(70, 48, 40))
+	for i = 0, 7 do -- riveted diving collar
+		local a = i * math.pi / 4
+		add(t, "Torso", "Block", v(0.95, 0.5, 0.25), v(math.sin(a) * 1.05, 1.0, math.cos(a) * 0.95), v(0, math.deg(a), 0), BRASS, M)
+	end
+	add(t, "Torso", "Cylinder", v(1.5, 0.75, 0.75), v(0.45, 0.1, 0.95), v(0, 0, 90), BRASS, M)
+	add(t, "Torso", "Cylinder", v(1.5, 0.75, 0.75), v(-0.45, 0.1, 0.95), v(0, 0, 90), BRASS, M)
+	haft(t, 3.4, 0.6, STEEL, 0.3)
+	add(t, "RHand", "Block", v(0.4, 0.4, 1.2), v(0.7, 0, -2.5), v(0, 50, 0), STEEL, M)
+	add(t, "RHand", "Block", v(0.4, 0.4, 1.2), v(-0.7, 0, -2.5), v(0, -50, 0), STEEL, M)
+end }
+
+Looks.Tobiah = { rgb(226, 178, 146), rgb(70, 66, 74), rgb(66, 58, 60), function(t)
+	eyes(t, rgb(220, 90, 30)) cap(t, rgb(206, 72, 36))
+	spikes(t, rgb(230, 92, 40), { { 0, 60, 0.7 }, { 60, 50, 0.6 }, { -60, 50, 0.6 }, { 180, 40, 0.7 }, { 130, 25, 0.6 }, { -130, 25, 0.6 } })
+	add(t, "Head", "Block", v(1.3, 0.18, 0.3), v(0, 0.42, -0.55), nil, DARK) -- goggles
+	add(t, "Head", "Cylinder", v(0.2, 0.42, 0.42), v(0.28, 0.45, -0.74), v(0, 90, 0), rgb(255, 170, 60), N)
+	add(t, "Head", "Cylinder", v(0.2, 0.42, 0.42), v(-0.28, 0.45, -0.74), v(0, 90, 0), rgb(255, 170, 60), N)
+	add(t, "Torso", "Block", v(1.5, 1.7, 0.1), v(0, -0.2, -0.56), nil, rgb(120, 78, 48), F) -- apron
+	add(t, "Torso", "Cylinder", v(1.7, 1.3, 1.3), v(0, 0.15, 1.05), v(0, 0, 90), rgb(92, 70, 66), M) -- boiler
+	add(t, "Torso", "Block", v(0.6, 0.4, 0.1), v(0, -0.1, 1.72), nil, rgb(255, 120, 40), N)
+	add(t, "Torso", "Cylinder", v(1.4, 0.35, 0.35), v(0.45, 1.5, 1.1), v(0, 0, 90), STEEL, M)
+	for _, l in { "RArm", "LArm" } do add(t, l, "Block", v(1.15, 0.8, 1.15), v(0, -0.55, 0), nil, rgb(120, 78, 48), F) end
+	boots(t, DARK) haft(t, 3.6, 0.8, rgb(110, 76, 50))
+	add(t, "RHand", "Block", v(1.1, 0.15, 1.2), v(0, 0, -3.2), v(8, 0, 0), STEEL, M) -- shovel
+end }
+
+Looks.Perpetua = { rgb(240, 200, 170), rgb(236, 226, 206), rgb(70, 116, 150), function(t)
+	local hair = rgb(110, 206, 226)
+	eyes(t, rgb(40, 140, 180)) cap(t, hair) bangs(t, hair, 5, 0.55)
+	add(t, "Head", "Wedge", v(0.6, 0.6, 2.2), v(0.2, 0.2, 1.5), v(-150, 12, 0), hair)
+	add(t, "Head", "Block", v(1.42, 0.22, 1.4), v(0, 0.42, 0.1), nil, rgb(214, 92, 48), F)
+	add(t, "Torso", "Block", v(2.1, 0.35, 1.1), v(0, 0.3, 0), v(0, 0, 24), rgb(214, 92, 48), F)
+	add(t, "Torso", "Block", v(2.14, 0.3, 1.14), v(0, -0.8, 0), nil, rgb(110, 70, 48), F)
+	for _, s in { -1, 1 } do -- folded kite wings
+		add(t, "Torso", "Wedge", v(0.12, 1.6, 2.6), v(1.0 * s, 0.7, 1.7), v(25, 28 * s, 0), rgb(236, 110, 60), F)
+		add(t, "Torso", "Block", v(0.14, 0.14, 3), v(1.0 * s, 0.0, 1.6), v(25, 28 * s, 0), rgb(110, 70, 48), W)
+	end
+	boots(t, rgb(110, 70, 48))
+	haft(t, 2.6, 0.4, rgb(110, 70, 48))
+	add(t, "RHand", "Wedge", v(0.12, 0.9, 1.6), v(0, 0.35, -2.4), v(0, 180, 0), STEEL, M) -- sail knife
+end }
+
+Looks.Nils = { rgb(214, 160, 130), rgb(78, 100, 96), rgb(96, 82, 62), function(t)
+	local beard = rgb(222, 226, 216)
+	eyes(t, rgb(80, 110, 90))
+	add(t, "Head", "Egg", v(1.4, 1.3, 0.9), v(0, -0.6, -0.36), nil, beard)
+	add(t, "Head", "Block", v(0.8, 0.16, 0.2), v(0, -0.2, -0.66), nil, beard)
+	add(t, "Head", "Egg", v(1.5, 1.1, 1.5), v(0, 0.55, 0.05), nil, rgb(190, 90, 52), F) -- wool cap
+	add(t, "Head", "Cylinder", v(0.3, 1.5, 1.5), v(0, 0.4, 0.04), v(0, 0, 90), rgb(236, 214, 176), F)
+	coat(t, rgb(92, 120, 104), rgb(214, 188, 130), 0.7) sleeves(t, rgb(92, 120, 104), rgb(214, 188, 130)) boots(t, rgb(74, 60, 48))
+	for i, p in { v(0.85, 0.75, -0.5), v(1.0, 0.3, 0.5), v(-0.95, 0.8, 0.3) } do -- barnacles
+		add(t, "Torso", "Egg", v(0.45, 0.35, 0.45), p, nil, rgb(206, 214, 190 + i * 5))
+	end
+	haft(t, 3.6, 0.9, rgb(130, 92, 58), 0.28)
+	add(t, "RHand", "Block", v(1, 2, 1), v(0, 0, -2.8), nil, rgb(120, 126, 130), M)
+end }
+
+Looks.Isao = { rgb(236, 206, 180), rgb(66, 84, 92), rgb(52, 60, 66), function(t)
+	eyes(t, rgb(70, 90, 100)) cap(t, rgb(222, 230, 234))
+	spikes(t, rgb(222, 230, 234), { { 150, 10, 0.9 }, { 180, 20, 1.1 }, { -150, 10, 0.9 } })
+	-- heron mask pushed up on the head
+	add(t, "Head", "Egg", v(1.0, 0.7, 0.9), v(0, 0.75, -0.35), nil, rgb(246, 246, 240))
+	add(t, "Head", "Wedge", v(0.28, 0.24, 1.3), v(0, 0.78, -1.3), v(8, 0, 0), rgb(236, 170, 60))
+	add(t, "Torso", "Block", v(2.1, 0.5, 1.1), v(0, 0.8, 0), nil, rgb(222, 230, 234), F)
+	for i = -2, 2 do -- feather cape
+		add(t, "Torso", "Wedge", v(0.5, 0.14, 2.0), v(i * 0.42, -0.2, 0.75), v(-78, i * 6, 0), if i % 2 == 0 then rgb(196, 210, 218) else rgb(108, 128, 140), F)
+	end
+	add(t, "Torso", "Block", v(2.1, 0.25, 1.1), v(0, -0.75, 0), nil, rgb(108, 158, 74), F)
+	for _, l in { "RLeg", "LLeg" } do add(t, l, "Block", v(1.06, 0.9, 1.06), v(0, -0.45, 0), nil, rgb(200, 206, 200), F) end
+	haft(t, 6.4, 2, rgb(86, 110, 70), 0.18)
+	add(t, "RHand", "Wedge", v(0.14, 0.5, 1.5), v(0, 0.05, -5), nil, STEEL, M)
+end }
+
+Looks.Mirei = { rgb(246, 220, 206), rgb(92, 76, 112), rgb(66, 56, 82), function(t)
+	local hair = rgb(120, 96, 150)
+	eyes(t, rgb(150, 100, 200)) cap(t, hair) bangs(t, hair, 3, 0.6)
+	add(t, "Head", "Block", v(1.3, 1.5, 0.35), v(0, -0.35, 0.55), nil, hair)
+	for _, s in { -1, 1 } do
+		add(t, "Head", "Block", v(0.3, 1.2, 0.5), v(0.66 * s, -0.25, 0.1), nil, hair)
+		add(t, "Head", "Wedge", v(0.08, 0.3, 1.0), v(0.35 * s, 1.15, -0.35), v(50, 20 * s, 0), rgb(236, 222, 180)) -- antennae
+		-- moth wings
+		add(t, "Torso", "Egg", v(1.9, 2.4, 0.14), v(1.25 * s, 0.6, 0.9), v(0, 24 * s, -32 * s), rgb(206, 186, 160), F)
+		add(t, "Torso", "Egg", v(0.7, 0.8, 0.18), v(1.35 * s, 0.75, 0.92), v(0, 24 * s, 0), rgb(130, 84, 130), F)
+		add(t, "Torso", "Egg", v(1.3, 1.7, 0.14), v(0.95 * s, -0.7, 0.85), v(0, 24 * s, 30 * s), rgb(184, 160, 150), F)
+	end
+	add(t, "Torso", "Egg", v(2.4, 0.8, 1.6), v(0, 0.9, 0), nil, rgb(238, 230, 214), F)
+	add(t, "Torso", "Block", v(2.1, 0.5, 1.1), v(0, -0.5, 0), nil, rgb(206, 186, 160), F)
+	sleeves(t, rgb(92, 76, 112), rgb(206, 186, 160))
+	add(t, "RHand", "Wedge", v(0.12, 0.5, 1.8), v(0, 0, -1.1), nil, rgb(210, 200, 220), M)
+end }
+
+Looks.Goro = { rgb(198, 146, 110), rgb(98, 112, 84), rgb(70, 66, 56), function(t)
+	local stone = rgb(142, 144, 136)
+	eyes(t, rgb(90, 70, 40))
+	add(t, "Head", "Egg", v(0.6, 0.6, 0.6), v(0, 0.85, 0.1), nil, DARK)
+	add(t, "Head", "Block", v(0.5, 0.12, 0.1), v(-0.27, 0.28, -0.62), v(0, 0, -12), DARK)
+	add(t, "Head", "Block", v(0.5, 0.12, 0.1), v(0.27, 0.28, -0.62), v(0, 0, 12), DARK)
+	add(t, "Torso", "Block", v(2.3, 1.3, 1.3), v(0, 0.3, 0), nil, rgb(82, 98, 70), F)
+	add(t, "Torso", "Cylinder", v(2.5, 0.5, 0.5), v(0, -0.65, -0.4), nil, rgb(214, 196, 150), F) -- rope belt
+	-- stone shrine lantern carried on the back
+	add(t, "Torso", "Block", v(1.2, 1.1, 1.0), v(0, 0.5, 1.2), nil, stone, Enum.Material.Slate)
+	add(t, "Torso", "Block", v(0.7, 0.6, 1.06), v(0, 0.5, 1.22), nil, rgb(255, 190, 90), N)
+	add(t, "Torso", "Block", v(2.0, 0.3, 1.6), v(0, 1.2, 1.2), nil, stone, Enum.Material.Slate)
+	add(t, "Torso", "Block", v(1.2, 0.3, 1.0), v(0, 1.45, 1.2), nil, stone, Enum.Material.Slate)
+	for _, l in { "RArm", "LArm" } do
+		add(t, l, "Egg", v(1.6, 1.0, 1.5), v(0, 0.75, 0), nil, stone, Enum.Material.Slate)
+		add(t, l, "Block", v(1.14, 0.7, 1.14), v(0, -0.5, 0), nil, rgb(214, 196, 150), F)
+	end
+	boots(t, rgb(92, 78, 58)) haft(t, 3.2, 0.8, rgb(96, 70, 48), 0.32)
+	add(t, "RHand", "Block", v(1.2, 1.2, 1.5), v(0, 0, -2.6), nil, stone, Enum.Material.Slate)
+end }
+
+Looks.Suzu = { rgb(250, 216, 194), rgb(214, 74, 96), rgb(58, 44, 60), function(t)
+	local hair, red = rgb(54, 40, 58), rgb(226, 84, 104)
+	eyes(t, rgb(210, 60, 90)) cap(t, hair) bangs(t, hair, 6, 0.45)
+	for _, s in { -1, 1 } do
+		add(t, "Head", "Egg", v(0.65, 0.65, 0.65), v(0.72 * s, 0.7, 0.35), nil, hair)
+		add(t, "Head", "Wedge", v(0.4, 0.4, 1.7), v(0.95 * s, -0.35, 0.5), v(-85, 0, 10 * s), hair)
+	end
+	add(t, "Torso", "Block", v(2.1, 1.1, 1.1), v(0, 0.4, 0), nil, red, F)
+	add(t, "Torso", "Block", v(0.4, 1.3, 0.08), v(0.12, 0.4, -0.57), v(0, 0, -24), rgb(250, 236, 226), F)
+	add(t, "Torso", "Block", v(2.14, 0.55, 1.14), v(0, -0.45, 0), nil, rgb(108, 158, 74), F)
+	add(t, "Torso", "Block", v(1.2, 0.9, 0.4), v(0, -0.35, 0.7), nil, rgb(150, 196, 104), F)
+	for _, s in { -1, 1 } do add(t, "Torso", "Block", v(1.05, 0.9, 1.3), v(0.56 * s, -1.2, 0), v(0, 0, 5 * s), red, F) end
+	sleeves(t, red, rgb(250, 236, 226))
+	-- parasol, half open, blades on the rim
+	haft(t, 3.4, 0.5, rgb(120, 82, 56), 0.16)
+	for i = 0, 7 do
+		local a = i * 45
+		local d = CFrame.Angles(0, 0, math.rad(a)).UpVector
+		add(t, "RHand", "Wedge", v(0.8, 0.1, 1.5), v(0, 0, -2.5) + d * 0.6, (CFrame.Angles(0, 0, math.rad(a)) * CFrame.Angles(math.rad(-50), 0, 0)), if i % 2 == 0 then red else rgb(250, 236, 226), F)
+	end
+end }
+
+Looks.Ilse = { rgb(240, 214, 200), rgb(236, 226, 204), rgb(94, 86, 90), function(t)
+	local hair, cloth, gold, glass = rgb(228, 206, 150), rgb(240, 230, 208), rgb(220, 164, 60), rgb(150, 236, 222)
+	eyes(t, rgb(40, 170, 150)) cap(t, hair) bangs(t, hair, 3, 0.5)
+	add(t, "Head", "Wedge", v(0.7, 0.5, 2.6), v(0, -0.6, 1.0), v(-100, 0, 0), hair)
+	coat(t, cloth, gold, 1.7) sleeves(t, cloth, gold) boots(t, rgb(110, 84, 62))
+	add(t, "LArm", "Block", v(1.35, 0.3, 1.35), v(-0.1, 1.0, 0), v(0, 0, 14), glass, G)
+	add(t, "LArm", "Wedge", v(1.2, 0.8, 0.5), v(-0.75, 1.15, 0), v(0, 90, 0), glass, G)
+	add(t, "Torso", "Block", v(0.4, 0.4, 0.12), v(0, 0.75, -0.62), v(0, 0, 45), glass, N)
+	haft(t, 1.4, 0.7, rgb(110, 84, 62))
+	add(t, "RHand", "Block", v(1.6, 0.3, 0.3), v(0, 0, -0.8), nil, gold, M)
+	add(t, "RHand", "Block", v(0.16, 1.1, 3.8), v(0, 0, -2.8), nil, glass, G)
+	add(t, "RHand", "Wedge", v(0.16, 1.1, 1.2), v(0, 0, -5.3), nil, glass, G)
+	add(t, "RHand", "Block", v(0.2, 0.12, 4), v(0, 0, -2.8), nil, rgb(220, 255, 250), N)
+end }
+
+Looks.Caspian = { rgb(110, 76, 58), rgb(228, 218, 196), rgb(64, 70, 98), function(t)
+	local hair, blue, gold = rgb(38, 38, 62), rgb(96, 156, 246), rgb(220, 164, 60)
+	eyes(t, blue) cap(t, hair)
+	spikes(t, hair, { { 35, 35, 0.7 }, { -20, 50, 0.7 }, { 90, 40, 0.6 }, { -90, 40, 0.6 }, { 180, 30, 0.8 } })
+	add(t, "Head", "Block", v(0.14, 0.5, 0.14), v(0.72, -0.3, 0), nil, blue, N) -- fork earring
+	add(t, "Torso", "Block", v(2.1, 1.2, 1.1), v(0, 0.35, 0), nil, rgb(238, 228, 206), F)
+	add(t, "Torso", "Block", v(2.2, 0.55, 1.25), v(0, 0.95, 0), nil, blue, F) -- scarf
+	add(t, "Torso", "Wedge", v(0.6, 0.14, 2.4), v(-0.5, 0.2, 1.3), v(-55, -10, 0), blue, F)
+	add(t, "Torso", "Block", v(2.14, 0.3, 1.14), v(0, -0.6, 0), nil, gold, F)
+	boots(t, rgb(92, 72, 58))
+	for _, h in { "RHand", "LHand" } do -- tuning-fork blades
+		add(t, h, "Block", v(0.24, 0.24, 1.0), v(0, 0, 0), nil, DARK, W)
+		add(t, h, "Block", v(0.16, 0.8, 0.3), v(0, 0, -0.6), nil, STEEL, M)
+		add(t, h, "Block", v(0.14, 0.2, 2.4), v(0, 0.3, -1.9), nil, STEEL, M)
+		add(t, h, "Block", v(0.14, 0.2, 2.4), v(0, -0.3, -1.9), nil, STEEL, M)
+		add(t, h, "Block", v(0.06, 0.1, 2.0), v(0, 0, -1.8), nil, blue, N)
+	end
+end }
+
+Looks.Edda = { rgb(250, 224, 204), rgb(246, 236, 214), rgb(226, 206, 170), function(t)
+	local hair, wax, flame = rgb(236, 130, 70), rgb(250, 240, 216), rgb(255, 196, 90)
+	eyes(t, rgb(200, 120, 40)) cap(t, hair) bangs(t, hair, 4, 0.45)
+	add(t, "Head", "Block", v(1.4, 1.0, 0.4), v(0, -0.3, 0.5), nil, hair)
+	add(t, "Head", "Cylinder", v(0.14, 1.7, 1.7), v(0, 0.75, 0.1), v(0, 0, 90), rgb(220, 164, 60), M) -- candle crown
+	for i = 0, 4 do
+		local a = math.rad(i * 72)
+		local x, z = math.sin(a) * 0.7, math.cos(a) * -0.7 + 0.1
+		add(t, "Head", "Cylinder", v(0.5, 0.2, 0.2), v(x, 1.05, z), v(0, 0, 90), wax)
+		add(t, "Head", "Egg", v(0.18, 0.32, 0.18), v(x, 1.42, z), nil, flame, N)
+	end
+	coat(t, wax, rgb(220, 164, 60), 1.8) sleeves(t, wax, rgb(220, 164, 60))
+	haft(t, 1.2, 0.5, rgb(220, 164, 60))
+	add(t, "RHand", "Block", v(0.3, 0.4, 2.8), v(0, 0, -2), nil, wax)
+	add(t, "RHand", "Egg", v(0.4, 0.5, 1.0), v(0, 0.05, -3.8), nil, flame, N)
+end }
+
+Looks.Bram = { rgb(188, 136, 104), rgb(206, 190, 160), rgb(80, 66, 58), function(t)
+	local cloth, bronze = rgb(232, 218, 188), rgb(186, 124, 54)
+	eyes(t, rgb(120, 80, 30))
+	add(t, "Head", "Block", v(1.2, 0.4, 0.3), v(0, -0.5, -0.5), nil, rgb(84, 58, 44))
+	add(t, "Head", "Egg", v(1.75, 1.5, 1.75), v(0, 0.45, 0.32), nil, cloth, F) -- hood
+	coat(t, cloth, bronze, 1.3) sleeves(t, cloth, bronze) boots(t, rgb(72, 56, 48))
+	for _, l in { "RArm", "LArm" } do -- bell pauldrons
+		add(t, l, "Egg", v(1.7, 1.2, 1.6), v(0, 0.75, 0), nil, bronze, M)
+		add(t, l, "Cylinder", v(0.2, 1.75, 1.75), v(0, 0.45, 0), v(0, 0, 90), rgb(220, 164, 60), M)
+	end
+	haft(t, 4.2, 1.1, rgb(92, 66, 48), 0.3)
+	add(t, "RHand", "Cylinder", v(1.8, 1.7, 1.7), v(0, 0, -3), v(0, 0, 90), bronze, M)
+	add(t, "RHand", "Cylinder", v(0.3, 2.2, 2.2), v(0, -0.95, -3), v(0, 0, 90), rgb(220, 164, 60), M)
+	add(t, "RHand", "Egg", v(0.6, 0.6, 0.6), v(0, -1.2, -3), nil, STEEL, M)
+end }
+
+Looks.Odile = { rgb(222, 180, 156), rgb(62, 58, 84), rgb(46, 42, 62), function(t)
+	local hair, robe, chalk = rgb(196, 200, 212), rgb(72, 58, 104), rgb(244, 244, 250)
+	eyes(t, rgb(90, 80, 140)) cap(t, hair) bangs(t, hair, 2, 0.5)
+	add(t, "Head", "Egg", v(0.85, 0.85, 0.85), v(0, 0.75, 0.6), nil, hair)
+	add(t, "Head", "Block", v(0.1, 0.1, 1.6), v(0, 0.8, 0.6), v(0, 70, 20), chalk) -- chalk hairpin
+	for _, s in { -1, 1 } do -- half-moon glasses
+		add(t, "Head", "Block", v(0.42, 0.06, 0.06), v(0.27 * s, -0.17, -0.68), nil, rgb(220, 180, 90), M)
+	end
+	coat(t, robe, rgb(196, 160, 230), 1.7) sleeves(t, robe, rgb(196, 160, 230)) boots(t, DARK)
+	add(t, "Torso", "Block", v(1.2, 0.08, 0.08), v(0.5, -1.4, -0.62), v(0, 0, 60), chalk)
+	add(t, "LHand", "Block", v(0.35, 1.5, 1.2), v(0, 0.1, -0.5), nil, rgb(110, 60, 70)) -- textbook
+	add(t, "LHand", "Block", v(0.28, 1.35, 1.25), v(0, 0.1, -0.52), nil, chalk)
+	add(t, "RHand", "Cylinder", v(3.4, 0.3, 0.3), v(0, 0, -1.3), v(0, 90, 0), chalk)
+	add(t, "RHand", "Cylinder", v(0.5, 0.42, 0.42), v(0, 0, 0.1), v(0, 90, 0), rgb(220, 180, 90), M)
+end }
+
+Looks.Teo = { rgb(206, 158, 124), rgb(66, 48, 84), rgb(58, 50, 70), function(t)
+	local hair, suit, gold = rgb(70, 46, 40), rgb(84, 56, 112), rgb(246, 200, 74)
+	eyes(t, rgb(190, 140, 30)) cap(t, hair)
+	add(t, "Head", "Cylinder", v(0.1, 1.9, 1.9), v(0, 0.75, 0.1), v(0, 0, 84), suit, F) -- brimmed hat
+	add(t, "Head", "Cylinder", v(0.7, 1.25, 1.25), v(-0.04, 1.1, 0.1), v(0, 0, 84), suit, F)
+	add(t, "Head", "Cylinder", v(0.18, 1.32, 1.32), v(0, 0.88, 0.1), v(0, 0, 84), gold, F)
+	coat(t, suit, rgb(240, 232, 220), 0.8) sleeves(t, suit, gold) boots(t, DARK)
+	add(t, "Torso", "Wedge", v(0.3, 0.9, 0.1), v(0, 0.3, -0.62), v(180, 0, 0), gold, F)
+	for i = -3, 3 do -- coin sash
+		add(t, "Torso", "Cylinder", v(0.1, 0.42, 0.42), v(i * 0.28, 0.1 + i * 0.2, -0.65), v(0, 90, 0), gold, M)
+	end
+	add(t, "LHand", "Block", v(0.3, 1.2, 0.95), v(0, 0, -0.45), nil, rgb(120, 44, 52)) -- ledger
+	haft(t, 3.6, 0.6, DARK, 0.2) -- cane
+	add(t, "RHand", "Cylinder", v(0.2, 0.9, 0.9), v(0, 0, -3.1), nil, gold, M)
+end }
+
+Looks.Wren = { rgb(244, 212, 190), rgb(70, 62, 96), rgb(48, 46, 66), function(t)
+	local hair, cloth, mir = rgb(240, 240, 246), rgb(92, 78, 128), rgb(176, 226, 250)
+	eyes(t, rgb(100, 180, 230)) cap(t, hair) bangs(t, hair, 5, 0.6)
+	add(t, "Head", "Wedge", v(0.35, 0.4, 0.8), v(-0.6, 0.1, -0.25), v(-90, 0, 0), rgb(54, 46, 70)) -- dark streak
+	spikes(t, hair, { { 160, 5, 0.6 }, { -160, 5, 0.6 }, { 180, 35, 0.6 } })
+	add(t, "Torso", "Block", v(2.1, 0.9, 1.1), v(0, 0.5, 0), nil, cloth, F)
+	add(t, "Torso", "Block", v(2.3, 0.6, 1.3), v(0, 0.95, 0.05), v(0, 0, 0), rgb(54, 46, 70), F)
+	add(t, "Torso", "Block", v(1.6, 2.4, 0.12), v(0.4, -0.5, 0.65), v(-8, 0, 6), rgb(54, 46, 70), F) -- half cape
+	for i, p in { v(-0.6, 0.4, -0.6), v(0.1, 0.2, -0.6), v(0.7, 0.5, -0.6), v(0.3, -0.4, -0.56) } do
+		add(t, "Torso", "Block", v(0.34, 0.34, 0.08), p, v(0, 0, i * 33), mir, G)
+	end
+	for _, l in { "RLeg", "LLeg" } do add(t, l, "Block", v(1.06, 1.1, 1.06), v(0, -0.4, 0), nil, rgb(54, 46, 70), F) end
+	for _, h in { "RHand", "LHand" } do -- mirror shards
+		add(t, h, "Block", v(0.2, 0.2, 0.7), v(0, 0, 0), nil, DARK)
+		add(t, h, "Wedge", v(0.1, 0.8, 1.9), v(0, 0.1, -1.2), nil, mir, G)
+	end
+end }
+
+Looks.Dusk = { rgb(132, 92, 72), rgb(60, 58, 96), rgb(50, 48, 72), function(t)
+	local hair, coatc, bolt = rgb(94, 100, 214), rgb(214, 176, 74), rgb(150, 170, 255)
+	eyes(t, rgb(110, 120, 250))
+	for i, p in { v(0, 0.7, 0.1), v(0.5, 0.55, 0), v(-0.5, 0.55, 0), v(0.3, 0.6, 0.5), v(-0.3, 0.6, 0.5), v(0.25, 0.7, -0.4), v(-0.25, 0.7, -0.4), v(0, 0.3, 0.6) } do
+		add(t, "Head", "Egg", v(0.85, 0.8, 0.85), p, nil, hair:Lerp(rgb(150, 160, 250), i % 3 * 0.2)) -- thundercloud hair
+	end
+	coat(t, coatc, rgb(72, 44, 104), 1.0) sleeves(t, coatc, rgb(72, 44, 104)) boots(t, rgb(72, 44, 104))
+	for i = -1, 1 do -- bottle belt
+		add(t, "Torso", "Cylinder", v(0.55, 0.42, 0.42), v(i * 0.6, -0.75, -0.72), v(0, 0, 90), if i == 0 then rgb(250, 220, 120) else bolt, N)
+		add(t, "Torso", "Cylinder", v(0.18, 0.2, 0.2), v(i * 0.6, -0.4, -0.72), v(0, 0, 90), rgb(170, 120, 80), W)
+	end
+	-- storm jar on a pole
+	haft(t, 3.4, 0.8, rgb(96, 70, 54))
+	add(t, "RHand", "Cylinder", v(1.2, 1.2, 1.2), v(0, 0, -3), v(0, 90, 0), rgb(190, 210, 240), G)
+	add(t, "RHand", "Egg", v(0.7, 0.7, 0.8), v(0, 0, -3), nil, bolt, N)
+	add(t, "RHand", "Cylinder", v(0.3, 0.7, 0.7), v(0, 0, -3.75), v(0, 90, 0), rgb(170, 120, 80), W)
+end }
+
+Costume.Looks = Looks
+
+-- building ---------------------------------------------------------------------
+local function toCFrame(piece)
+	local r = piece.rot
+	if typeof(r) == "CFrame" then
+		return CFrame.new(piece.pos) * r
+	end
+	return CFrame.new(piece.pos) * CFrame.Angles(0, math.rad(r.Y), 0) * CFrame.Angles(math.rad(r.X), 0, 0) * CFrame.Angles(0, 0, math.rad(r.Z))
+end
+
+function Costume.makePart(shape, size, color, mat)
+	local p
+	if shape == "Wedge" then
+		p = Instance.new("WedgePart")
+	else
+		p = Instance.new("Part")
+		if shape == "Cylinder" then
+			p.Shape = Enum.PartType.Cylinder
+		elseif shape == "Egg" then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Sphere
+			m.Parent = p
+		end
+	end
+	p.Size = size
+	p.Color = color
+	p.Material = mat or P
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	if mat == G then
+		p.Transparency = 0.25
+		p.Reflectance = 0.15
+	end
+	return p
+end
+
+-- where each costume limb lives on R15 and R6 rigs
+local LIMBS = {
+	Head = { { "Head", CFrame.new() } },
+	Torso = { { "UpperTorso", CFrame.new(0, -0.2, 0) }, { "Torso", CFrame.new() } },
+	RArm = { { "RightUpperArm", CFrame.new(0, -0.4, 0) }, { "Right Arm", CFrame.new() } },
+	LArm = { { "LeftUpperArm", CFrame.new(0, -0.4, 0) }, { "Left Arm", CFrame.new() } },
+	RHand = { { "RightHand", CFrame.new() }, { "Right Arm", CFrame.new(0, -0.9, 0) } },
+	LHand = { { "LeftHand", CFrame.new() }, { "Left Arm", CFrame.new(0, -0.9, 0) } },
+	RLeg = { { "RightLowerLeg", CFrame.new(0, 0.2, 0) }, { "Right Leg", CFrame.new() } },
+	LLeg = { { "LeftLowerLeg", CFrame.new(0, 0.2, 0) }, { "Left Leg", CFrame.new() } },
+}
+
+function Costume.apply(model: Model, id: string)
+	local look = Looks[id]
+	local pieces = {}
+	look[4](pieces)
+	local folder = Instance.new("Folder")
+	folder.Name = "Costume"
+	for _, piece in pieces do
+		for _, option in LIMBS[piece.limb] do
+			local limb = model:FindFirstChild(option[1])
+			if limb and limb:IsA("BasePart") then
+				local p = Costume.makePart(piece.shape, piece.size, piece.color, piece.mat)
+				p.Name = piece.limb
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.Massless = true
+				p.CastShadow = piece.size.Magnitude > 1
+				local offset = option[2] * toCFrame(piece)
+				p.CFrame = limb.CFrame * offset
+				local w = Instance.new("Weld")
+				w.Part0 = limb
+				w.Part1 = p
+				w.C0 = offset
+				w.Parent = p
+				p.Parent = folder
+				break
+			end
+		end
+	end
+	folder.Parent = model
+	return folder
+end
+
+function Costume.description(id: string)
+	local look = Looks[id]
+	local d = Instance.new("HumanoidDescription")
+	d.HeadColor, d.LeftArmColor, d.RightArmColor = look[1], look[1], look[1]
+	d.TorsoColor = look[2]
+	d.LeftLegColor, d.RightLegColor = look[3], look[3]
+	return d
+end
+
+-- A static mannequin for menus.
+function Costume.dummy(id: string): Model
+	local look = Looks[id]
+	local m = Instance.new("Model")
+	m.Name = id
+	local function limb(name, size, cf, color, shape)
+		local p = Costume.makePart(shape or "Block", size, color, P)
+		p.Name = name
+		p.CFrame = cf
+		p.Anchored = true
+		p.Parent = m
+		return p
+	end
+	m.PrimaryPart = limb("Torso", v(2, 2, 1), CFrame.new(0, 3, 0), look[2])
+	limb("Head", v(1.25, 1.25, 1.25), CFrame.new(0, 4.6, 0), look[1], "Egg")
+	limb("Right Arm", v(1, 2, 1), CFrame.new(1.55, 3.95, 0) * CFrame.Angles(math.rad(35), 0, math.rad(6)) * CFrame.new(0, -0.95, 0), look[1])
+	limb("Left Arm", v(1, 2, 1), CFrame.new(-1.55, 3.95, 0) * CFrame.Angles(math.rad(6), 0, math.rad(-8)) * CFrame.new(0, -0.95, 0), look[1])
+	limb("Right Leg", v(1, 2, 1), CFrame.new(0.52, 1, 0), look[3])
+	limb("Left Leg", v(1, 2, 1), CFrame.new(-0.52, 1, 0), look[3])
+	for _, p in Costume.apply(m, id):GetChildren() do
+		(p :: BasePart).Anchored = true
+	end
+	return m
+end
+
+return Costume
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="22">
+        <Properties>
+          <string name="Name">ShipMath</string>
+          <string name="Source"><![CDATA[-- Pure sailing maths: no Instances, so tests/run.luau can check it outside Studio.
+local ShipMath = {}
+
+export type Hull = { x: number, z: number, heading: number, speed: number }
+
+-- heading 0 faces -Z, and rises counter-clockwise (same as CFrame.Angles(0, heading, 0))
+function ShipMath.forward(heading: number): (number, number)
+	return -math.sin(heading), -math.cos(heading)
+end
+
+-- 0.85 sailing into the wind, 1.15 with it behind you
+function ShipMath.windFactor(heading: number, windHeading: number): number
+	return 1 + 0.15 * math.cos(heading - windHeading)
+end
+
+function ShipMath.step(s: Hull, sail: number, rudder: number, anchored: boolean, topSpeed: number, cfg, dt: number)
+	local target = if anchored then 0 else topSpeed * sail
+	local rate = if anchored then cfg.BRAKE else cfg.ACCEL
+	local gap = target - s.speed
+	s.speed += math.sign(gap) * math.min(math.abs(gap), rate * dt)
+	-- a stopped ship can still creep round, so nobody gets stuck against a beach
+	local grip = if anchored then 0 else math.clamp(s.speed / cfg.MAX_SPEED, 0.3, 1)
+	s.heading -= rudder * cfg.TURN_RATE * grip * dt
+	local fx, fz = ShipMath.forward(s.heading)
+	s.x += fx * s.speed * dt
+	s.z += fz * s.speed * dt
+end
+
+-- Push a circle out of the others. Returns new x, z and the obstacle hit (or nil).
+function ShipMath.pushOut(x: number, z: number, radius: number, circles: { any })
+	local hit = nil
+	for _, c in circles do
+		local dx, dz = x - c.x, z - c.z
+		local min = radius + c.r
+		local d = math.sqrt(dx * dx + dz * dz)
+		if d < min then
+			if d < 1e-3 then
+				dx, dz, d = 1, 0, 1
+			end
+			x, z = c.x + dx / d * min, c.z + dz / d * min
+			hit = c
+		end
+	end
+	return x, z, hit
+end
+
+-- Keep a cannon shot inside its firing arc. side is 1 (starboard) or -1 (port).
+function ShipMath.clampAim(shipCF: CFrame, side: number, dir: Vector3): Vector3
+	local l = shipCF:VectorToObjectSpace(dir)
+	local yaw = math.clamp(math.atan2(l.Z, l.X * side), -0.7, 0.7)
+	local pitch = math.clamp(math.atan2(l.Y, math.sqrt(l.X * l.X + l.Z * l.Z)), -0.2, 0.6)
+	local flat = math.cos(pitch)
+	return shipCF:VectorToWorldSpace(Vector3.new(math.cos(yaw) * flat * side, math.sin(pitch), math.sin(yaw) * flat))
+end
+
+-- Reject NaN, infinity and near-zero vectors sent by clients.
+function ShipMath.cleanDirection(v: any): Vector3?
+	if typeof(v) ~= "Vector3" then
+		return nil
+	end
+	local m = v.Magnitude
+	if m ~= m or m < 0.01 or m > 1e5 then
+		return nil
+	end
+	return v / m
+end
+
+return ShipMath
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="23">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="24">
+      <Properties>
+        <string name="Name">Server</string>
+      </Properties>
+      <Item class="ModuleScript" referent="25">
+        <Properties>
+          <string name="Name">Combat</string>
+          <string name="Source"><![CDATA[-- Runs every attack. Clients only ask; the server checks cooldowns and decides who is hit.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Characters = require(RS.Shared.Characters)
+local ShipMath = require(RS.Shared.ShipMath)
+local Util = require(script.Parent.Util)
+local Ships = require(script.Parent.Ships)
+local Remotes = RS.Remotes
+
+local Combat = {}
+local cooldowns = {} -- [player] = { [slot] = time ready }
+local speeds = {} -- [model] = { { mult, untilTime } }
+local armors = {} -- [model] = { { mult, untilTime } }
+local shots = {}
+local zones = {}
+local shotId = 0
+
+local enemies = Instance.new("Folder")
+enemies.Name = "Enemies"
+enemies.Parent = workspace
+Combat.enemies = enemies
+
+-- helpers ----------------------------------------------------------------------
+local function factionOf(model)
+	local p = Players:GetPlayerFromCharacter(model)
+	return if p then p:GetAttribute("Faction") else "Drowned", p
+end
+
+local function push(tbl, model, mult, duration)
+	tbl[model] = tbl[model] or {}
+	table.insert(tbl[model], { mult, os.clock() + duration })
+end
+
+local function strongest(tbl, model) -- lowest and highest multipliers still running
+	local list, low, high = tbl[model], 1, 1
+	if list then
+		local now = os.clock()
+		for i = #list, 1, -1 do
+			if list[i][2] < now then
+				table.remove(list, i)
+			else
+				low, high = math.min(low, list[i][1]), math.max(high, list[i][1])
+			end
+		end
+		if #list == 0 then
+			tbl[model] = nil
+		end
+	end
+	return low, high
+end
+
+function Combat.refreshSpeed(model)
+	local hum = Util.living(model)
+	local base = model:GetAttribute("BaseSpeed")
+	if not hum or not base then
+		return
+	end
+	local low, high = strongest(speeds, model)
+	local s = base * low * high
+	local player = Players:GetPlayerFromCharacter(model)
+	if player and player:GetAttribute("Station") then
+		s = 0
+	elseif model:GetAttribute("Carrying") then
+		s *= 0.7
+	end
+	hum.WalkSpeed = s
+end
+
+function Combat.effect(kind, data)
+	Remotes.Effect:FireAllClients(kind, data)
+end
+
+local function shove(model, root, velocity)
+	local player = Players:GetPlayerFromCharacter(model)
+	if player then
+		Remotes.Impulse:FireClient(player, velocity)
+	else
+		root.AssemblyLinearVelocity = velocity
+	end
+end
+
+-- Everyone alive who is not on `faction`, within radius of a point.
+local function foes(faction, pos, radius)
+	local out = {}
+	local function try(model)
+		local hum, root = Util.living(model)
+		if hum and factionOf(model) ~= faction and (root.Position - pos).Magnitude <= radius then
+			table.insert(out, { model = model, hum = hum, root = root })
+		end
+	end
+	for _, p in Players:GetPlayers() do
+		try(p.Character)
+	end
+	for _, m in enemies:GetChildren() do
+		try(m)
+	end
+	return out
+end
+
+local function allies(faction, pos, radius)
+	local out = {}
+	for _, p in Players:GetPlayers() do
+		local hum, root = Util.living(p.Character)
+		if hum and p:GetAttribute("Faction") == faction and (root.Position - pos).Magnitude <= radius then
+			table.insert(out, { model = p.Character, hum = hum, root = root })
+		end
+	end
+	return out
+end
+
+-- src: { faction, player?, model? }   fx: ability fields (damage, knock, pull, stun, slow)
+function Combat.hit(src, target, fx, from)
+	local victim = Players:GetPlayerFromCharacter(target.model)
+	if victim and src.player then
+		if target.root.Position.Magnitude < Config.SAFE_RADIUS then
+			return false
+		end
+	end
+	if fx.damage and fx.damage > 0 then
+		local low = strongest(armors, target.model)
+		local amount = fx.damage * low
+		if src.player then
+			target.model:SetAttribute("LastHit", src.player.UserId)
+		end
+		target.hum:TakeDamage(amount)
+		Combat.effect("number", { pos = target.root.Position, amount = math.max(1, math.floor(amount + 0.5)) })
+	end
+	local away = target.root.Position - from
+	away = Vector3.new(away.X, 0, away.Z)
+	away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+	if fx.knock then
+		shove(target.model, target.root, away * fx.knock + Vector3.new(0, fx.knock * 0.35, 0))
+	elseif fx.pull and src.model then
+		local _, r = Util.living(src.model)
+		if r then
+			local d = r.Position - target.root.Position
+			if d.Magnitude > 6 then
+				shove(target.model, target.root, d.Unit * fx.pull + Vector3.new(0, 22, 0))
+			end
+		end
+	end
+	if fx.stun then
+		push(speeds, target.model, 0, fx.stun)
+		target.model:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + fx.stun)
+	end
+	if fx.slow then
+		push(speeds, target.model, fx.slow, 2.5)
+	end
+	Combat.refreshSpeed(target.model)
+	return true
+end
+
+-- projectiles --------------------------------------------------------------------
+function Combat.shoot(src, origin, velocity, fx, color, ownShip)
+	shotId += 1
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local skip: { Instance } = {}
+	if src.model then
+		table.insert(skip, src.model)
+	end
+	for _, p in Players:GetPlayers() do -- shots pass through crewmates
+		if p.Character and p:GetAttribute("Faction") == src.faction then
+			table.insert(skip, p.Character)
+		end
+	end
+	if ownShip then
+		table.insert(skip, ownShip.model)
+	end
+	params.FilterDescendantsInstances = skip
+	params.IgnoreWater = false
+	table.insert(shots, { id = shotId, src = src, p = origin, vel = velocity, g = fx.gravity or 0, fx = fx, params = params, color = color, dies = os.clock() + (fx.life or 1.6) })
+	Combat.effect("projectile", { id = shotId, pos = origin, vel = velocity, gravity = fx.gravity or 0, size = fx.size or 1, color = color, life = fx.life or 1.6 })
+end
+
+local function explode(shot, pos, hitPart, isWater)
+	local fx = shot.fx
+	Combat.effect("impact", { id = shot.id, pos = pos, radius = fx.blast or 3, color = shot.color, water = isWater })
+	for _, t in foes(shot.src.faction, pos, (fx.blast or 3) + 1.5) do
+		Combat.hit(shot.src, t, fx, pos)
+	end
+	local ship = Ships.fromPart(hitPart)
+	if ship and ship.team ~= shot.src.faction and fx.hull then
+		Ships.damage(ship, fx.hull)
+	end
+end
+
+local function stepShots(dt)
+	for i = #shots, 1, -1 do
+		local s = shots[i]
+		local move = s.vel * dt
+		local radius = math.clamp((s.fx.size or 1) * 0.6, 0.6, 1.6)
+		local hit = workspace:Spherecast(s.p, radius, move, s.params)
+		if hit then
+			table.remove(shots, i)
+			explode(s, hit.Position, hit.Instance, hit.Material == Enum.Material.Water)
+		elseif os.clock() > s.dies then
+			table.remove(shots, i)
+			explode(s, s.p, nil, false)
+		else
+			s.p += move
+			s.vel -= Vector3.new(0, s.g * dt, 0)
+		end
+	end
+end
+
+-- ability kinds ------------------------------------------------------------------
+local kinds = {}
+
+function kinds.slash(ctx, ab)
+	Combat.effect("slash", { model = ctx.model, dir = ctx.flat, range = ab.range, angle = ab.angle, color = ctx.color })
+	local cosHalf = math.cos(math.rad(ab.angle / 2))
+	for _, t in foes(ctx.src.faction, ctx.root.Position, ab.range) do
+		local d = t.root.Position - ctx.root.Position
+		local flat = Vector3.new(d.X, 0, d.Z)
+		if flat.Magnitude < 3 or flat.Unit:Dot(ctx.flat) >= cosHalf then
+			Combat.hit(ctx.src, t, ab, ctx.root.Position)
+		end
+	end
+end
+
+function kinds.projectile(ctx, ab)
+	local count, spread = ab.count or 1, ab.spread or 0
+	local look = CFrame.lookAlong(ctx.root.Position + Vector3.new(0, 1, 0), ctx.dir)
+	for i = 1, count do
+		local d = (look * CFrame.Angles(0, (i - (count + 1) / 2) * -spread, 0)).LookVector
+		if ab.gravity then
+			d = (d + Vector3.new(0, 0.18, 0)).Unit
+		end
+		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.faction))
+	end
+end
+
+function kinds.nova(ctx, ab)
+	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
+	for _, t in foes(ctx.src.faction, ctx.root.Position, ab.radius) do
+		if Combat.hit(ctx.src, t, ab, ctx.root.Position) and ab.leech then
+			ctx.hum.Health = math.min(ctx.hum.MaxHealth, ctx.hum.Health + ab.leech)
+		end
+	end
+end
+
+function kinds.dash(ctx, ab)
+	Remotes.Impulse:FireClient(ctx.player, ctx.flat * ab.power + Vector3.new(0, ab.up or 12, 0))
+	Combat.effect("buff", { model = ctx.model, duration = 0.4, color = ctx.color })
+	task.spawn(function()
+		local done = {}
+		for _ = 1, 8 do
+			if not ctx.root.Parent then
+				return
+			end
+			for _, t in foes(ctx.src.faction, ctx.root.Position, ab.radius) do
+				if not done[t.model] then
+					done[t.model] = true
+					Combat.hit(ctx.src, t, ab, ctx.root.Position)
+				end
+			end
+			task.wait(0.05)
+		end
+	end)
+end
+
+function kinds.blink(ctx, ab)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { ctx.model, enemies }
+	local from = ctx.root.Position
+	local hit = workspace:Spherecast(from + Vector3.new(0, 1, 0), 1, ctx.flat * ab.distance, params)
+	local dist = if hit then math.max(0, hit.Distance - 2) else ab.distance
+	Combat.effect("nova", { pos = from, radius = 5, color = ctx.color })
+	ctx.model:PivotTo(CFrame.lookAlong(from + ctx.flat * dist + Vector3.new(0, 1, 0), ctx.flat))
+	Combat.effect("nova", { pos = from + ctx.flat * dist, radius = ab.radius, color = ctx.color })
+	for _, t in foes(ctx.src.faction, from + ctx.flat * dist, ab.radius) do
+		Combat.hit(ctx.src, t, ab, from)
+	end
+end
+
+function kinds.zone(ctx, ab)
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { ctx.model, enemies }
+	params.IgnoreWater = false
+	local at = ctx.root.Position
+	if ab.reach then
+		local hit = workspace:Raycast(at, ctx.dir * ab.reach, params)
+		at = if hit then hit.Position + hit.Normal else at + ctx.dir * ab.reach
+	end
+	local down = workspace:Raycast(at + Vector3.new(0, 2, 0), Vector3.new(0, -60, 0), params)
+	local pos = if down then down.Position else at
+	-- a zone cast on a deck sails along with the ship
+	local ship = down and Ships.fromPart(down.Instance)
+	local z = { src = ctx.src, ab = ab, pos = pos, ends = os.clock() + ab.duration, nextTick = 0, ship = ship, offset = nil :: Vector3? }
+	if ship then
+		z.offset = ship.root.CFrame:PointToObjectSpace(pos)
+	end
+	table.insert(zones, z)
+	Combat.effect("zone", { pos = pos, radius = ab.radius, duration = ab.duration, color = ctx.color, attach = ship and ship.root, offset = z.offset })
+end
+
+function kinds.buff(ctx, ab)
+	local group = if ab.radius then allies(ctx.src.faction, ctx.root.Position, ab.radius) else { ctx }
+	for _, a in group do
+		push(speeds, a.model, ab.speed or 1, ab.duration)
+		push(armors, a.model, ab.armor or 1, ab.duration)
+		Combat.refreshSpeed(a.model)
+		Combat.effect("buff", { model = a.model, duration = ab.duration, color = ctx.color })
+		if ab.regen then
+			task.spawn(function()
+				for _ = 1, ab.duration do
+					task.wait(1)
+					if a.hum.Health > 0 then
+						a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + ab.regen)
+					end
+				end
+			end)
+		end
+	end
+end
+
+function kinds.repair(ctx, ab)
+	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
+	for _, a in allies(ctx.src.faction, ctx.root.Position, ab.radius) do
+		a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + ab.heal)
+	end
+	local ship = Ships.at(ctx.root.Position)
+	if ship then
+		for _ = 1, ab.leaks do
+			Ships.patch(ship)
+		end
+		ship.water = math.max(0, ship.water - ab.water)
+	end
+end
+
+function Combat.use(player, slot, rawDir)
+	local def = Characters.ById[player:GetAttribute("Character") or ""]
+	local dir = ShipMath.cleanDirection(rawDir)
+	local model = player.Character
+	local hum, root = Util.living(model)
+	if not def or not dir or not hum or (slot ~= 0 and slot ~= 1 and slot ~= 2) then
+		return
+	end
+	if player:GetAttribute("Station") or model:GetAttribute("Carrying") then
+		return
+	end
+	if (model:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow() then
+		return
+	end
+	local now = os.clock()
+	local cds = cooldowns[player] or {}
+	cooldowns[player] = cds
+	if now < (cds[slot] or 0) then
+		return
+	end
+	local flat = Vector3.new(dir.X, 0, dir.Z)
+	flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
+	local ctx = {
+		player = player, model = model, hum = hum, root = root, dir = dir, flat = flat, color = def.color,
+		src = { faction = def.faction, player = player, model = model },
+	}
+	Combat.effect("swing", { model = model, heavy = slot > 0 })
+	if slot == 0 then
+		cds[0] = now + 0.42
+		kinds.slash(ctx, def.basic)
+	else
+		local ab = def.abilities[slot]
+		cds[slot] = now + ab.cd
+		player:SetAttribute("Ready" .. slot, workspace:GetServerTimeNow() + ab.cd)
+		kinds[ab.kind](ctx, ab)
+	end
+end
+
+function Combat.step(dt)
+	stepShots(dt)
+	local now = os.clock()
+	for i = #zones, 1, -1 do
+		local z = zones[i]
+		if now > z.ends then
+			table.remove(zones, i)
+		elseif now >= z.nextTick then
+			z.nextTick = now + 1
+			if z.ship and z.ship.root.Parent then
+				z.pos = z.ship.root.CFrame:PointToWorldSpace(z.offset)
+			end
+			for _, t in foes(z.src.faction, z.pos, z.ab.radius) do
+				Combat.hit(z.src, t, { damage = z.ab.damage, slow = z.ab.slow }, z.pos)
+			end
+			if z.ab.heal then
+				for _, a in allies(z.src.faction, z.pos, z.ab.radius) do
+					a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + z.ab.heal)
+				end
+			end
+		end
+	end
+end
+
+-- called a few times a second so slows and stuns wear off
+function Combat.tickStatuses()
+	for model in speeds do
+		if model.Parent then
+			Combat.refreshSpeed(model)
+		else
+			speeds[model] = nil
+		end
+	end
+	for model in armors do
+		if not model.Parent then
+			armors[model] = nil
+		end
+	end
+end
+
+function Combat.forget(player)
+	cooldowns[player] = nil
+end
+
+return Combat
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="26">
+        <Properties>
+          <string name="Name">Data</string>
+          <string name="Source"><![CDATA[-- Gold saving. If a save cannot be loaded we never write over it.
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local Data = {}
+local loaded = {}
+local store
+pcall(function()
+	store = DataStoreService:GetDataStore("WakebreakersV1")
+end)
+
+function Data.join(player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local gold = Instance.new("IntValue")
+	gold.Name = "Gold"
+	gold.Parent = stats
+	stats.Parent = player
+	local ok, saved = pcall(function()
+		return store:GetAsync("p" .. player.UserId)
+	end)
+	if ok then
+		loaded[player] = true
+		gold.Value += if type(saved) == "table" then saved.gold or 0 else 0
+	else
+		warn("Gold will not be saved this session: " .. tostring(saved))
+	end
+end
+
+function Data.gold(player)
+	local stats = player:FindFirstChild("leaderstats")
+	return stats and stats:FindFirstChild("Gold")
+end
+
+function Data.add(player, amount)
+	local g = Data.gold(player)
+	if g then
+		g.Value += amount
+	end
+end
+
+function Data.save(player)
+	local g = Data.gold(player)
+	if loaded[player] and g then
+		local value = g.Value
+		pcall(function()
+			store:UpdateAsync("p" .. player.UserId, function(old)
+				old = if type(old) == "table" then old else {}
+				old.gold = value
+				return old
+			end)
+		end)
+	end
+end
+
+function Data.leave(player)
+	Data.save(player)
+	loaded[player] = nil
+end
+
+task.spawn(function()
+	while task.wait(120) do
+		for _, p in Players:GetPlayers() do
+			Data.save(p)
+		end
+	end
+end)
+game:BindToClose(function()
+	for _, p in Players:GetPlayers() do
+		task.spawn(Data.save, p)
+	end
+	task.wait(2)
+end)
+
+return Data
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="27">
+        <Properties>
+          <string name="Name">Enemies</string>
+          <string name="Source"><![CDATA[-- The Drowned: hooded lantern-wraiths that guard the islands.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Costume = require(RS.Shared.Costume)
+local Util = require(script.Parent.Util)
+local World = require(script.Parent.World)
+local Combat = require(script.Parent.Combat)
+local cfg = Config.Enemy
+
+local Enemies = { onKilled = nil :: any } -- set by Main: (player)
+local active = {}
+local camps = {}
+local v, rgb = Vector3.new, Color3.fromRGB
+
+function Enemies.model()
+	local m = Instance.new("Model")
+	m.Name = "Drowned"
+	local root = Util.part(m, v(2, 2, 1), CFrame.new(), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+	root.Name = "HumanoidRootPart"
+	root.Transparency = 1
+	m.PrimaryPart = root
+	local function add(shape, size, cf, color, mat, name)
+		local p = Costume.makePart(shape, size, color, mat)
+		p.Name = name or "Cloth"
+		p.CFrame = cf
+		p.CanCollide = false
+		p.Massless = true
+		p.Parent = m
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = root, p
+		w.Parent = p
+		return p
+	end
+	local F, N = Enum.Material.Fabric, Enum.Material.Neon
+	local robe, glow = rgb(40, 66, 74), rgb(110, 255, 214)
+	add("Egg", v(1.8, 1.9, 1.8), CFrame.new(0, 1.7, 0.1), robe, F, "Head")
+	add("Egg", v(1.2, 1.3, 0.6), CFrame.new(0, 1.6, -0.66), rgb(10, 18, 24))
+	add("Egg", v(0.25, 0.35, 0.2), CFrame.new(-0.28, 1.65, -0.95), glow, N)
+	add("Egg", v(0.25, 0.35, 0.2), CFrame.new(0.28, 1.65, -0.95), glow, N)
+	add("Block", v(2, 1.7, 1.2), CFrame.new(0, 0.2, 0), robe, F)
+	for i = -2, 2 do -- ragged hem
+		add("Wedge", v(0.5, 2.4, 1), CFrame.new(i * 0.42, -1.7 - (i % 2) * 0.3, 0) * CFrame.Angles(math.pi, 0, 0), robe:Lerp(rgb(80, 120, 120), (i % 2) * 0.4), F)
+	end
+	for _, s in { -1, 1 } do
+		add("Block", v(0.6, 0.6, 2), CFrame.new(1.2 * s, 0.5, -0.8) * CFrame.Angles(math.rad(-10), 0, 0), robe, F)
+	end
+	add("Block", v(0.12, 1, 0.12), CFrame.new(-1.2, 0.1, -1.7), rgb(90, 80, 60), Enum.Material.Metal)
+	local lamp = add("Egg", v(0.9, 1.1, 0.9), CFrame.new(-1.2, -0.7, -1.7), glow, N)
+	local light = Instance.new("PointLight")
+	light.Color, light.Range = glow, 12
+	light.Parent = lamp
+	add("Wedge", v(0.16, 0.6, 2.8), CFrame.new(1.2, 0.8, -2.9), rgb(120, 140, 130), Enum.Material.CorrodedMetal)
+	local hum = Instance.new("Humanoid")
+	hum.RigType = Enum.HumanoidRigType.R15
+	hum.RequiresNeck = false
+	hum.BreakJointsOnDeath = false
+	hum.HipHeight = 2.4
+	hum.MaxHealth, hum.Health = cfg.health, cfg.health
+	hum.WalkSpeed = cfg.speed
+	hum.DisplayName = "Drowned"
+	hum.Parent = m
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CollisionGroup = "Crew"
+		end
+	end
+	return m, hum, root
+end
+
+function Enemies.spawn(pos: Vector3, camp: any?)
+	local m, hum, root = Enemies.model()
+	m:SetAttribute("BaseSpeed", cfg.speed)
+	m:PivotTo(CFrame.new(pos + v(0, 5, 0)))
+	m.Parent = Combat.enemies
+	root:SetNetworkOwner(nil)
+	local e = { model = m, hum = hum, root = root, home = pos, nextHit = 0 }
+	table.insert(active, e)
+	if camp then
+		camp.alive += 1
+	end
+	hum.Died:Once(function()
+		table.remove(active, table.find(active, e))
+		if camp then
+			camp.alive -= 1
+			camp.emptyAt = os.clock()
+		end
+		local killer = Players:GetPlayerByUserId(m:GetAttribute("LastHit") or 0)
+		if killer then
+			Enemies.onKilled(killer)
+		end
+		Combat.effect("nova", { pos = root.Position, radius = 6, color = rgb(110, 255, 214) })
+		task.wait(0.15)
+		m:Destroy()
+	end)
+	return e
+end
+
+function Enemies.start()
+	for _, island in Config.Islands do
+		if island.kind ~= "outpost" then
+			table.insert(camps, { island = island, alive = 0, emptyAt = -1e9 })
+		end
+	end
+end
+
+function Enemies.think()
+	local now = os.clock()
+	for _, c in camps do
+		if c.alive == 0 and now - c.emptyAt > cfg.respawn then
+			for _ = 1, cfg.campSize do
+				Enemies.spawn(World.spot(c.island, 0.25, 0.65), c)
+			end
+		end
+	end
+	for _, e in table.clone(active) do
+		if e.root.Position.Y < -20 then
+			e.hum.Health = 0
+			continue
+		end
+		local best, bestD = nil, cfg.sight
+		for _, p in Players:GetPlayers() do
+			local hum, root = Util.living(p.Character)
+			if hum then
+				local d = (root.Position - e.root.Position).Magnitude
+				if d < bestD then
+					best, bestD = { model = p.Character, hum = hum, root = root }, d
+				end
+			end
+		end
+		local stunned = (e.model:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow()
+		if best and (e.root.Position - e.home).Magnitude < 90 then
+			e.hum:MoveTo(best.root.Position)
+			if bestD < cfg.reach and now > e.nextHit and not stunned then
+				e.nextHit = now + cfg.cooldown
+				Combat.effect("slash", { model = e.model, dir = e.root.CFrame.LookVector, range = cfg.reach, angle = 90, color = rgb(110, 255, 214) })
+				Combat.hit({ faction = "Drowned" }, best, { damage = cfg.damage }, e.root.Position)
+			end
+		elseif (e.root.Position - e.home).Magnitude > 8 then
+			e.hum:MoveTo(e.home)
+		end
+	end
+end
+
+return Enemies
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="28">
+        <Properties>
+          <string name="Name">GhostShip</string>
+          <string name="Source"><![CDATA[-- "The Unlit": a crewless ship that hunts players on the open sea.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Ships = require(script.Parent.Ships)
+
+local GhostShip = {}
+local ship, nextSpawn = nil, os.clock() + 60
+local rgb = Color3.fromRGB
+local wander = Vector3.new(400, 0, 400)
+
+local function angleTo(st, x, z)
+	local want = math.atan2(-(x - st.x), -(z - st.z))
+	return (want - st.heading + math.pi) % (2 * math.pi) - math.pi
+end
+
+function GhostShip.think()
+	local now = os.clock()
+	if ship and not ship.alive then
+		ship, nextSpawn = nil, now + 150
+	end
+	if not ship then
+		if now > nextSpawn then
+			local a = math.random() * 2 * math.pi
+			ship = Ships.spawn("Unlit", {
+				name = "The Unlit", hull = rgb(36, 48, 54), sail = rgb(66, 96, 98), trim = rgb(28, 34, 40),
+				glow = rgb(110, 255, 214), deck = rgb(70, 78, 78),
+			}, { x = math.cos(a) * 1000, z = math.sin(a) * 1000, heading = a })
+			ship.anchored = false
+			ship.topSpeed = 24
+		end
+		return
+	end
+	local st = ship.state
+	local prey, best = nil, 420
+	for _, s in Ships.list do
+		if s ~= ship and s.alive then
+			local d = math.sqrt((s.state.x - st.x) ^ 2 + (s.state.z - st.z) ^ 2)
+			local home = math.sqrt(s.state.x ^ 2 + s.state.z ^ 2)
+			if d < best and home > Config.SAFE_RADIUS + 60 then
+				prey, best = s, d
+			end
+		end
+	end
+	ship.throttle = 1
+	local turn
+	if prey then
+		turn = angleTo(st, prey.state.x, prey.state.z)
+		if best < 150 then -- close enough: swing broadside and fire
+			local side = if turn < 0 then 1 else -1 -- prey to starboard when turn is negative
+			turn += side * math.pi / 2
+			local from = ship.root.Position
+			local lead = prey.root.Position + prey.root.AssemblyLinearVelocity * (best / Config.Ship.CANNON_SPEED)
+			local aim = (lead - from).Unit + Vector3.new((math.random() - 0.5) * 0.12, best * 0.0009 + math.random() * 0.03, (math.random() - 0.5) * 0.12)
+			if ship.root.CFrame.RightVector:Dot(aim) * side > 0.75 then
+				local gun = if side == 1 then math.random(3, 4) else math.random(1, 2)
+				if math.random() < 0.12 then
+					Ships.shoot(ship, gun, aim, nil)
+				end
+			end
+		end
+	else
+		if (wander - Vector3.new(st.x, 0, st.z)).Magnitude < 120 then
+			local a = math.random() * 2 * math.pi
+			wander = Vector3.new(math.cos(a), 0, math.sin(a)) * math.random(350, 950)
+		end
+		turn = angleTo(st, wander.X, wander.Z)
+	end
+	ship.rudder = math.clamp(-turn * 1.5, -1, 1)
+end
+
+return GhostShip
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="29">
+        <Properties>
+          <string name="Name">Main</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Teams = game:GetService("Teams")
+local RunService = game:GetService("RunService")
+local PhysicsService = game:GetService("PhysicsService")
+
+local Config = require(RS.Shared.Config)
+local Characters = require(RS.Shared.Characters)
+local Costume = require(RS.Shared.Costume)
+local Util = require(script.Parent.Util)
+local World = require(script.Parent.World)
+local Ships = require(script.Parent.Ships)
+local Combat = require(script.Parent.Combat)
+local Enemies = require(script.Parent.Enemies)
+local Treasure = require(script.Parent.Treasure)
+local GhostShip = require(script.Parent.GhostShip)
+local Data = require(script.Parent.Data)
+local Remotes = RS.Remotes
+
+-- Ships only collide with people. Beaches and other hulls are handled by ShipMath.pushOut.
+PhysicsService:RegisterCollisionGroup("Ship")
+PhysicsService:RegisterCollisionGroup("Crew")
+PhysicsService:CollisionGroupSetCollidable("Ship", "Default", false)
+PhysicsService:CollisionGroupSetCollidable("Ship", "Ship", false)
+
+for _, f in Characters.Factions do
+	local t = Instance.new("Team")
+	t.Name = f.name
+	t.TeamColor = BrickColor.new(f.brick)
+	t.AutoAssignable = false
+	t.Parent = Teams
+end
+
+-- wiring between modules -----------------------------------------------------------
+Ships.onCannon = function(ship, origin, dir, player)
+	local c = Config.Ship
+	local up = Ships.upgrades[ship.team]
+	local boost = 1 + 0.2 * (if up then up.Cannons else 0)
+	Combat.effect("muzzle", { pos = origin, dir = dir })
+	Combat.shoot(
+		{ faction = ship.team, player = player, model = player and player.Character },
+		origin,
+		dir * c.CANNON_SPEED + ship.root.AssemblyLinearVelocity,
+		{ damage = c.CANNON_SPLASH, hull = c.CANNON_DAMAGE * boost, blast = c.CANNON_BLAST, gravity = c.CANNON_GRAVITY, knock = 45, size = 1.5, life = 6 },
+		Color3.fromRGB(50, 50, 58),
+		ship
+	)
+end
+
+local function factionActive(id)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Faction") == id then
+			return true
+		end
+	end
+	return false
+end
+
+Ships.onSunk = function(ship)
+	task.delay(5, Treasure.rescueFrom, ship)
+	if ship.team == "Unlit" then
+		local p = Vector3.new(ship.state.x, 0, ship.state.z)
+		task.delay(7, function()
+			for i = 1, 2 do
+				Treasure.spawnChest(p + Vector3.new(i * 10 - 15, 0, 0), Config.Chests[math.random(2, 3)])
+			end
+		end)
+		Remotes.Notify:FireAllClients("The Unlit has gone under. Its chests are floating free!")
+		return
+	end
+	Treasure.tell(ship.team, "Your ship is lost! A new one will be ready at your pier.")
+	task.delay(Config.Ship.RESPAWN, function()
+		if factionActive(ship.team) and not Ships.of(ship.team) then
+			Ships.spawnFor(ship.team)
+		end
+	end)
+end
+
+Enemies.onKilled = function(player)
+	Data.add(player, Config.Enemy.reward)
+end
+
+Treasure.onSold = function(player, value, name)
+	-- the whole crew gets paid in full, so nobody fights over who carries the chest
+	local id = player:GetAttribute("Faction")
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Faction") == id then
+			Data.add(p, value)
+		end
+	end
+	Treasure.tell(id, name .. " sold! +" .. value .. " gold for everyone in the crew.")
+end
+
+-- spawning ---------------------------------------------------------------------------
+local ready = false
+local spawning = {}
+
+local function spawnPlayer(player, onShip)
+	local id = player:GetAttribute("Character")
+	local def = Characters.ById[id or ""]
+	if not def or spawning[player] then
+		return
+	end
+	spawning[player] = true
+	local ok, err = pcall(function()
+		player:LoadCharacterWithHumanoidDescriptionAsync(Costume.description(id))
+	end)
+	spawning[player] = nil
+	local model = player.Character
+	local hum = model and model:FindFirstChildOfClass("Humanoid")
+	if not ok or not hum then
+		warn("Could not spawn " .. player.Name .. ": " .. tostring(err))
+		return
+	end
+	local face = model:FindFirstChild("face", true)
+	if face and face:IsA("Decal") then
+		face.Transparency = 1
+	end
+	local function group(p)
+		if p:IsA("BasePart") then
+			p.CollisionGroup = "Crew"
+		end
+	end
+	model.DescendantAdded:Connect(group)
+	for _, p in model:GetDescendants() do
+		group(p)
+	end
+	Costume.apply(model, id)
+	hum.UseJumpPower = false
+	hum.JumpHeight = 8.5
+	hum.MaxHealth = def.health
+	hum.Health = def.health
+	hum.DisplayName = def.name
+	model:SetAttribute("BaseSpeed", def.speed)
+	Combat.refreshSpeed(model)
+
+	local ship = Ships.of(def.faction)
+	if onShip and ship then
+		model:PivotTo(ship.root.CFrame * CFrame.new(math.random(-3, 3), 4, 2))
+	else
+		model:PivotTo(World.spawns[def.faction])
+	end
+	hum.Died:Once(function()
+		Ships.leaveStation(player)
+		Treasure.drop(player)
+		task.wait(Config.RESPAWN_TIME)
+		if player.Parent and player.Character == model then
+			spawnPlayer(player, true)
+		end
+	end)
+end
+
+Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
+	local def = type(id) == "string" and Characters.ById[id]
+	if not def then
+		return false, "Unknown character"
+	end
+	if not ready then
+		return false, "The tide is still coming in. Try again in a moment."
+	end
+	if spawning[player] then
+		return false, "Already spawning"
+	end
+	for _, p in Players:GetPlayers() do
+		if p ~= player and p:GetAttribute("Character") == id then
+			return false, def.name .. " is already taken"
+		end
+	end
+	local _, root = Util.living(player.Character)
+	if root and root.Position.Magnitude > Config.SAFE_RADIUS then
+		return false, "You can only switch at Lanternfall"
+	end
+	Ships.leaveStation(player)
+	Treasure.drop(player)
+	player:SetAttribute("Character", id)
+	player:SetAttribute("Faction", def.faction)
+	Combat.forget(player) -- a new character starts with fresh cooldowns
+	player:SetAttribute("Ready1", nil)
+	player:SetAttribute("Ready2", nil)
+	player.Team = Teams:FindFirstChild(Characters.FactionById[def.faction].name)
+	if not Ships.of(def.faction) then
+		Ships.spawnFor(def.faction)
+	end
+	spawnPlayer(player, false)
+	return true
+end
+
+-- requests from clients ----------------------------------------------------------------
+Remotes.UseAbility.OnServerEvent:Connect(Combat.use)
+Remotes.FireCannon.OnServerEvent:Connect(Ships.fireCannon)
+Remotes.Helm.OnServerEvent:Connect(Ships.steer)
+Remotes.LeaveStation.OnServerEvent:Connect(Ships.leaveStation)
+Remotes.Drop.OnServerEvent:Connect(Treasure.drop)
+
+local recallReady = {}
+Remotes.Recall.OnServerEvent:Connect(function(player)
+	local ship = Ships.of(player:GetAttribute("Faction"))
+	local hum, root = Util.living(player.Character)
+	if not hum or not ship then
+		return
+	end
+	if player.Character:GetAttribute("Carrying") then
+		Remotes.Notify:FireClient(player, "You can't recall while carrying a chest.")
+	elseif os.clock() < (recallReady[player] or 0) then
+		Remotes.Notify:FireClient(player, "Recall ready in " .. math.ceil(recallReady[player] - os.clock()) .. "s")
+	else
+		recallReady[player] = os.clock() + 30
+		Ships.leaveStation(player)
+		root.AssemblyLinearVelocity = Vector3.zero
+		player.Character:PivotTo(ship.root.CFrame * CFrame.new(0, 4, 2))
+	end
+end)
+
+Remotes.Buy.OnServerEvent:Connect(function(player, key)
+	local up = type(key) == "string" and Config.Upgrades[key]
+	local id = player:GetAttribute("Faction")
+	local levels = id and Ships.upgrades[id]
+	local _, root = Util.living(player.Character)
+	local gold = Data.gold(player)
+	if not up or not levels or not root or not gold then
+		return
+	end
+	if (root.Position - World.prompts.Shipwright.Parent.Position).Magnitude > 25 then
+		return
+	end
+	local cost = up.cost * (levels[key] + 1)
+	if levels[key] >= up.max then
+		Remotes.Notify:FireClient(player, up.name .. " is already maxed out.")
+	elseif gold.Value < cost then
+		Remotes.Notify:FireClient(player, "You need " .. cost - gold.Value .. " more gold.")
+	else
+		gold.Value -= cost
+		levels[key] += 1
+		RS.Voyages[id]:SetAttribute(key, levels[key])
+		Treasure.tell(id, player.DisplayName .. " bought " .. up.name .. " level " .. levels[key])
+	end
+end)
+
+-- players ---------------------------------------------------------------------------------
+local function join(player)
+	player:GetAttributeChangedSignal("Station"):Connect(function()
+		if player.Character then
+			Combat.refreshSpeed(player.Character)
+		end
+	end)
+	Data.join(player)
+end
+Players.PlayerAdded:Connect(join)
+for _, p in Players:GetPlayers() do
+	task.spawn(join, p)
+end
+Players.PlayerRemoving:Connect(function(player)
+	Ships.leaveStation(player)
+	Treasure.drop(player)
+	Combat.forget(player)
+	recallReady[player] = nil
+	Data.leave(player)
+end)
+
+-- start --------------------------------------------------------------------------------------
+workspace:SetAttribute("Wind", 0.6)
+World.build()
+World.prompts.Board.Triggered:Connect(Treasure.startVoyage)
+World.prompts.Merchant.Triggered:Connect(Treasure.sell)
+Enemies.start()
+ready = true
+workspace:SetAttribute("Ready", true)
+
+RunService.Heartbeat:Connect(function(dt)
+	dt = math.min(dt, 0.1)
+	Ships.step(dt)
+	Combat.step(dt)
+end)
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		Enemies.think()
+		GhostShip.think()
+		Combat.tickStatuses()
+		Ships.publish()
+	end
+end)
+task.spawn(function()
+	while task.wait(75) do
+		workspace:SetAttribute("Wind", workspace:GetAttribute("Wind") + (math.random() - 0.5) * 2)
+	end
+end)
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="30">
+        <Properties>
+          <string name="Name">Ships</string>
+          <string name="Source"><![CDATA[-- Ship building, sailing, leaks, cannons and sinking. All of it runs on the server.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local ShipMath = require(RS.Shared.ShipMath)
+local Characters = require(RS.Shared.Characters)
+local Util = require(script.Parent.Util)
+local World = require(script.Parent.World)
+local cfg = Config.Ship
+
+local Ships = {
+	list = {} :: { any },
+	upgrades = {}, -- [faction id] = { Hull = n, Sails = n, Cannons = n }
+	onCannon = nil :: any, -- set by Main: (ship, origin, direction, player?)
+	onSunk = nil :: any, -- set by Main: (ship)
+}
+local folder = Instance.new("Folder")
+folder.Name = "Ships"
+folder.Parent = workspace
+Ships.folder = folder
+
+local rgb = Color3.fromRGB
+local v = Vector3.new
+local counter = 0
+
+local CANNONS = {
+	{ side = -1, z = -16 }, { side = -1, z = -9 }, { side = 1, z = -16 }, { side = 1, z = -9 },
+}
+local LEAK_SPOTS = { v(-6, 0.55, -18), v(6, 0.55, -18), v(-6, 0.55, -5), v(4, 0.55, 1), v(-6, 0.55, 8), v(0, 0.55, 9) }
+
+function Ships.build(look)
+	local model = Instance.new("Model")
+	local root = Util.part(model, v(20, 1, 44), CFrame.new(), look.deck or rgb(182, 136, 90))
+	root.Name = "Deck"
+	model.PrimaryPart = root
+	local dark = look.hull:Lerp(rgb(0, 0, 0), 0.35)
+	local function add(size, cf, color, mat, shape)
+		return Util.part(model, size, cf, color, mat, shape)
+	end
+	-- hull
+	add(v(19, 10, 44), CFrame.new(0, -5.5, 0), look.hull)
+	add(v(20.4, 1.2, 44), CFrame.new(0, -1.6, 0), look.trim, Enum.Material.Wood)
+	add(v(19.4, 1, 44), CFrame.new(0, -6, 0), dark, Enum.Material.Wood)
+	for _, s in { -1, 1 } do
+		local turn = CFrame.Angles(0, 0, math.rad(-90 * s))
+		add(v(10, 9.5, 14), CFrame.new(4.75 * s, -5.5, -29) * turn, look.hull, nil, "Wedge")
+		add(v(1, 10, 14), CFrame.new(5 * s, 0, -29) * turn, look.deck or rgb(182, 136, 90), nil, "Wedge")
+		add(v(1.2, 10.2, 14.4), CFrame.new(5.1 * s, -1.6, -29.2) * turn, look.trim, Enum.Material.Wood, "Wedge")
+		-- bow rail
+		local bow = CFrame.lookAt(v(10 * s, 1.8, -22), v(0, 1.8, -36))
+		add(v(0.6, 0.6, 17.4), bow * CFrame.new(0, 0, -8.6), dark, Enum.Material.Wood)
+		-- side rails with a gap at the gangway (z -4..2)
+		add(v(0.7, 2, 18), CFrame.new(9.6 * s, 1.5, -13), dark)
+		add(v(0.7, 2, 10), CFrame.new(9.6 * s, 1.5, 7), dark)
+		add(v(0.7, 2.4, 12), CFrame.new(9.6 * s, 6.2, 18), dark)
+		-- ladder up from the water
+		local truss = Instance.new("TrussPart")
+		truss.Size = v(2, 12, 2)
+		truss.CFrame = CFrame.new(11 * s, -5.5, -1)
+		truss.Color = dark
+		truss.Anchored = true
+		truss.Parent = model
+	end
+	add(v(1, 1, 16), CFrame.new(0, 3, -40) * CFrame.Angles(math.rad(18), 0, 0), dark, Enum.Material.Wood)
+	-- quarterdeck, ramp, stern
+	add(v(20, 4.5, 12), CFrame.new(0, 2.75, 18), look.hull)
+	add(v(20.2, 0.4, 12.2), CFrame.new(0, 4.9, 18), look.deck or rgb(182, 136, 90))
+	add(v(5, 4.5, 8), CFrame.new(6, 2.75, 8), look.deck or rgb(182, 136, 90), nil, "Wedge")
+	add(v(20, 2.4, 0.7), CFrame.new(0, 6.2, 23.7), dark)
+	add(v(18, 9, 1), CFrame.new(0, -0.5, 24.2), dark)
+	for _, x in { -5, 0, 5 } do
+		add(v(3, 3, 0.4), CFrame.new(x, 0.6, 24.8), look.glow, Enum.Material.Neon)
+	end
+	-- mast and sails
+	add(v(46, 1.8, 1.8), CFrame.new(0, 21, -6) * CFrame.Angles(0, 0, math.pi / 2), dark, Enum.Material.Wood, "Cylinder")
+	add(v(28, 1.1, 1.1), CFrame.new(0, 38, -6), dark, Enum.Material.Wood)
+	add(v(24, 1.1, 1.1), CFrame.new(0, 12.5, -6), dark, Enum.Material.Wood)
+	local sails = {}
+	for i = 1, 5 do
+		local t = (i - 0.5) / 5
+		local bulge = math.sin(t * math.pi) * 4
+		local tilt = math.cos(t * math.pi) * 38
+		local s = add(v(27 - math.abs(i - 1) * 0.7, 5.8, 0.35), CFrame.new(0, 37.5 - t * 25, -7 - bulge) * CFrame.Angles(math.rad(tilt), 0, 0), if i == 3 then look.trim else look.sail, Enum.Material.Fabric)
+		s.Name = "Sail"
+		s.CanCollide = false
+		s.CanQuery = false
+		sails[i] = s
+	end
+	local roll = add(v(25, 1.6, 1.6), CFrame.new(0, 37, -7), look.sail, Enum.Material.Fabric)
+	roll.CanCollide = false
+	add(v(7, 1, 7), CFrame.new(0, 40, -6), dark)
+	add(v(0.2, 3.5, 6), CFrame.new(0, 45, -2.6), look.trim, Enum.Material.Fabric)
+	-- lanterns
+	for _, x in { -8, 8 } do
+		add(v(0.5, 5, 0.5), CFrame.new(x, 9, 23.5), dark, Enum.Material.Wood)
+		local l = add(v(1.6, 2, 1.6), CFrame.new(x, 12, 23.5), look.glow, Enum.Material.Neon)
+		local light = Instance.new("PointLight")
+		light.Color, light.Range = look.glow, 26
+		light.Parent = l
+	end
+	-- helm, barrel, capstan, cannons
+	add(v(1, 3, 1), CFrame.new(0, 6.5, 15), dark, Enum.Material.Wood)
+	local wheel = add(v(0.4, 3.6, 3.6), CFrame.new(0, 8, 15.6) * CFrame.Angles(0, math.pi / 2, 0), look.trim, Enum.Material.Wood, "Cylinder")
+	wheel.Name = "Wheel"
+	for i = 0, 3 do
+		add(v(0.35, 5, 0.35), CFrame.new(0, 8, 15.6) * CFrame.Angles(0, 0, i * math.pi / 4), dark, Enum.Material.Wood)
+	end
+	local barrel = add(v(3, 2.4, 2.4), CFrame.new(-7.5, 2, 5) * CFrame.Angles(0, 0, math.pi / 2), rgb(96, 130, 150), Enum.Material.Wood, "Cylinder")
+	barrel.Name = "Barrel"
+	local capstan = add(v(2.4, 2.4, 2.4), CFrame.new(0, 1.7, -22) * CFrame.Angles(0, 0, math.pi / 2), rgb(120, 126, 134), Enum.Material.Metal, "Cylinder")
+	capstan.Name = "Capstan"
+	local cannons = {}
+	for i, c in CANNONS do
+		add(v(3, 1.4, 2.4), CFrame.new(7 * c.side, 1.2, c.z), dark, Enum.Material.Wood)
+		local gun = add(v(6, 1.5, 1.5), CFrame.new(8.6 * c.side, 3.1, c.z) * CFrame.Angles(0, 0, math.rad(6 * c.side)), rgb(60, 60, 68), Enum.Material.Metal, "Cylinder")
+		gun.Name = "Cannon" .. i
+		cannons[i] = gun
+	end
+	return model, sails, cannons
+end
+
+local function setSailVisual(ship)
+	local shown = math.floor(ship.sail * 5 + 0.5)
+	if shown ~= ship.shown then
+		ship.shown = shown
+		for i, s in ship.sails do
+			s.Transparency = if i <= shown then 0 else 1
+		end
+	end
+end
+
+function Ships.spawn(teamId: string, look, at)
+	counter += 1
+	local model, sails, cannons = Ships.build(look)
+	model.Name = teamId .. counter
+	local root = model.PrimaryPart :: BasePart
+	model:PivotTo(CFrame.new(at.x, cfg.REST_Y, at.z) * CFrame.Angles(0, at.heading, 0))
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.CollisionGroup = "Ship"
+			if p ~= root then
+				p.Massless = true
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1 = root, p
+				w.Parent = p
+			end
+		end
+	end
+	local att = Instance.new("Attachment")
+	att.Parent = root
+	local pos = Instance.new("AlignPosition")
+	pos.Mode = Enum.PositionAlignmentMode.OneAttachment
+	pos.Attachment0 = att
+	pos.MaxForce = math.huge
+	pos.MaxVelocity = math.huge
+	pos.Responsiveness = 45
+	pos.Position = root.Position
+	pos.Parent = root
+	local rot = Instance.new("AlignOrientation")
+	rot.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	rot.Attachment0 = att
+	rot.MaxTorque = math.huge
+	rot.MaxAngularVelocity = math.huge
+	rot.Responsiveness = 45
+	rot.CFrame = root.CFrame.Rotation
+	rot.Parent = root
+
+	local ship = {
+		model = model, root = root, sails = sails, cannons = cannons, pos = pos, rot = rot,
+		team = teamId, state = { x = at.x, z = at.z, heading = at.heading, speed = 0 },
+		sail = 0, rudder = 0, throttle = 0, anchored = true, water = 0, leaks = {}, damageBank = 0,
+		alive = true, helmsman = nil :: Player?, gunners = {}, reload = {}, bumped = 0, shown = -1, name = look.name,
+	}
+	setSailVisual(ship)
+	model:SetAttribute("Faction", teamId)
+	model:SetAttribute("DisplayName", look.name)
+	model.Parent = folder
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+		end
+	end
+	root:SetNetworkOwner(nil)
+	table.insert(Ships.list, ship)
+
+	-- crew stations
+	local function near(player)
+		return ship.alive and Util.living(player.Character) and not player:GetAttribute("Station")
+	end
+	Util.prompt(model:FindFirstChild("Wheel"), "HelmPrompt", "Take the helm", look.name, 0, function(player)
+		if near(player) and not ship.helmsman then
+			ship.helmsman = player
+			Ships.setStation(player, "Helm", ship, 0)
+		end
+	end)
+	Util.prompt(model:FindFirstChild("Capstan"), "AnchorPrompt", "Raise / drop anchor", "Capstan", 0.6, function(player)
+		if near(player) then
+			ship.anchored = not ship.anchored
+		end
+	end)
+	Util.prompt(model:FindFirstChild("Barrel"), "BailPrompt", "Bail water", "Bucket", 0.8, function(player)
+		if near(player) then
+			ship.water = math.max(0, ship.water - cfg.BAIL_AMOUNT)
+		end
+	end)
+	for i, gun in cannons do
+		Util.prompt(gun, "CannonPrompt", "Man the cannon", "Cannon", 0, function(player)
+			if near(player) and not ship.gunners[i] then
+				ship.gunners[i] = player
+				Ships.setStation(player, "Cannon", ship, i)
+			end
+		end)
+	end
+	return ship
+end
+
+function Ships.spawnFor(factionId: string)
+	local f = Characters.FactionById[factionId]
+	Ships.upgrades[factionId] = Ships.upgrades[factionId] or { Hull = 0, Sails = 0, Cannons = 0 }
+	return Ships.spawn(factionId, { name = f.name, hull = f.hull, sail = f.sail, trim = f.color, glow = rgb(255, 206, 120) }, World.berths[factionId])
+end
+
+function Ships.of(factionId)
+	for _, s in Ships.list do
+		if s.team == factionId and s.alive then
+			return s
+		end
+	end
+	return nil
+end
+
+function Ships.fromPart(part: Instance?)
+	local model = part and part:FindFirstAncestorOfClass("Model")
+	if model and model.Parent == folder then
+		for _, s in Ships.list do
+			if s.model == model then
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- The ship whose deck this position is over, if any.
+function Ships.at(p: Vector3)
+	for _, s in Ships.list do
+		if s.alive then
+			local l = s.root.CFrame:PointToObjectSpace(p)
+			if math.abs(l.X) < 12 and l.Z > -38 and l.Z < 26 and l.Y > -2 and l.Y < 50 then
+				return s
+			end
+		end
+	end
+	return nil
+end
+
+-- stations ---------------------------------------------------------------------
+function Ships.setStation(player, kind, ship, index)
+	player:SetAttribute("StationShip", ship.model.Name)
+	player:SetAttribute("StationIndex", index)
+	player:SetAttribute("Station", kind)
+end
+
+function Ships.leaveStation(player)
+	player:SetAttribute("Station", nil)
+	for _, s in Ships.list do
+		if s.helmsman == player then
+			s.helmsman, s.rudder, s.throttle = nil, 0, 0
+		end
+		for i, g in s.gunners do
+			if g == player then
+				s.gunners[i] = nil
+			end
+		end
+	end
+end
+
+function Ships.steer(player, steer, throttle)
+	if typeof(steer) ~= "number" or typeof(throttle) ~= "number" or steer ~= steer or throttle ~= throttle then
+		return
+	end
+	for _, s in Ships.list do
+		if s.helmsman == player then
+			s.rudder, s.throttle = math.clamp(steer, -1, 1), math.clamp(throttle, -1, 1)
+		end
+	end
+end
+
+function Ships.shoot(ship, index, dir, player)
+	local now = os.clock()
+	if not ship.alive or now < (ship.reload[index] or 0) then
+		return
+	end
+	ship.reload[index] = now + cfg.CANNON_COOLDOWN
+	local c = CANNONS[index]
+	local aim = ShipMath.clampAim(ship.root.CFrame, c.side, dir)
+	Ships.onCannon(ship, ship.cannons[index].Position + aim * 4.5, aim, player)
+end
+
+function Ships.fireCannon(player, rawDir)
+	local dir = ShipMath.cleanDirection(rawDir)
+	if not dir then
+		return
+	end
+	for _, s in Ships.list do
+		for i, g in s.gunners do
+			if g == player then
+				Ships.shoot(s, i, dir, player)
+			end
+		end
+	end
+end
+
+-- damage -----------------------------------------------------------------------
+function Ships.damage(ship, amount: number)
+	if not ship.alive or amount <= 0 then
+		return
+	end
+	if v(ship.state.x, 0, ship.state.z).Magnitude < Config.SAFE_RADIUS then
+		return -- harbour truce
+	end
+	local up = Ships.upgrades[ship.team]
+	ship.damageBank += amount * (1 - 0.18 * (if up then up.Hull else 0))
+	while ship.damageBank >= cfg.DAMAGE_PER_LEAK do
+		ship.damageBank -= cfg.DAMAGE_PER_LEAK
+		local free = {}
+		for i in LEAK_SPOTS do
+			if not ship.leaks[i] then
+				table.insert(free, i)
+			end
+		end
+		if #free == 0 then
+			ship.water += 6
+			continue
+		end
+		local i = free[math.random(#free)]
+		local hole = Util.part(ship.model, v(3.2, 0.25, 3.2), ship.root.CFrame * CFrame.new(LEAK_SPOTS[i]) * CFrame.Angles(0, i, 0), rgb(26, 34, 44), Enum.Material.Slate)
+		hole.CollisionGroup = "Ship"
+		hole.CanCollide = false
+		hole.Massless = true
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = ship.root, hole
+		w.Parent = hole
+		hole.Anchored = false
+		local spray = Instance.new("ParticleEmitter")
+		spray.Color = ColorSequence.new(rgb(170, 230, 245))
+		spray.Rate, spray.Lifetime, spray.Speed = 40, NumberRange.new(0.5, 0.8), NumberRange.new(12, 18)
+		spray.SpreadAngle, spray.Acceleration = Vector2.new(14, 14), v(0, -45, 0)
+		spray.Size = NumberSequence.new(0.6, 0.1)
+		spray.Parent = hole
+		ship.leaks[i] = hole
+		Util.prompt(hole, "PatchPrompt", "Patch leak", "Hull", 1.8, function()
+			Ships.patch(ship, i)
+		end)
+	end
+end
+
+function Ships.patch(ship, index: number?)
+	local i = index or next(ship.leaks)
+	if i and ship.leaks[i] then
+		ship.leaks[i]:Destroy()
+		ship.leaks[i] = nil
+	end
+end
+
+function Ships.leakCount(ship)
+	local n = 0
+	for _ in ship.leaks do
+		n += 1
+	end
+	return n
+end
+
+function Ships.sink(ship)
+	if not ship.alive then
+		return
+	end
+	ship.alive = false
+	ship.sinkStart = os.clock()
+	for _, player in Players:GetPlayers() do
+		if ship.helmsman == player or table.find({ ship.gunners[1], ship.gunners[2], ship.gunners[3], ship.gunners[4] }, player) then
+			Ships.leaveStation(player)
+		end
+	end
+	for _, d in ship.model:GetDescendants() do
+		if d:IsA("ProximityPrompt") then
+			d.Enabled = false
+		end
+	end
+	Ships.onSunk(ship)
+	task.delay(8, function()
+		table.remove(Ships.list, table.find(Ships.list, ship))
+		ship.model:Destroy()
+	end)
+end
+
+-- simulation -------------------------------------------------------------------
+function Ships.step(dt: number)
+	local t = os.clock()
+	local wind = workspace:GetAttribute("Wind") or 0
+	for _, s in Ships.list do
+		local st = s.state
+		if s.alive then
+			local up = Ships.upgrades[s.team]
+			s.sail = math.clamp(s.sail + s.throttle * dt * 0.6, 0, 1)
+			local top = cfg.MAX_SPEED * (1 + 0.1 * (if up then up.Sails else 0)) * ShipMath.windFactor(st.heading, wind) * (1 - s.water / 250)
+			ShipMath.step(st, s.sail, s.rudder, s.anchored, s.topSpeed or top, cfg, dt)
+
+			local circles = table.clone(World.circles)
+			for _, o in Ships.list do
+				if o ~= s and o.alive then
+					table.insert(circles, { x = o.state.x, z = o.state.z, r = 12, ship = o })
+				end
+			end
+			local x, z, hit = ShipMath.pushOut(st.x, st.z, cfg.RADIUS, circles)
+			local lim = Config.WORLD_HALF - 60
+			st.x, st.z = math.clamp(x, -lim, lim), math.clamp(z, -lim, lim)
+			if hit and st.speed > 16 and t > s.bumped then
+				s.bumped = t + 2
+				Ships.damage(s, st.speed * 0.8)
+				st.speed *= 0.25
+			elseif hit then
+				st.speed = math.min(st.speed, 6)
+			end
+
+			s.water = math.max(0, s.water + Ships.leakCount(s) * cfg.LEAK_RATE * dt)
+			if s.water >= 100 then
+				Ships.sink(s)
+			end
+			if s.helmsman then
+				local _, hrp = Util.living(s.helmsman.Character)
+				if not hrp or (hrp.Position - s.model.Wheel.Position).Magnitude > 14 then
+					Ships.leaveStation(s.helmsman)
+				end
+			end
+			for i, g in s.gunners do
+				local _, hrp = Util.living(g.Character)
+				if not hrp or (hrp.Position - s.cannons[i].Position).Magnitude > 14 then
+					Ships.leaveStation(g)
+				end
+			end
+		else
+			st.speed *= 1 - dt
+		end
+		setSailVisual(s)
+		local sunk = if s.alive then 0 else (t - s.sinkStart) * 5
+		local y = cfg.REST_Y - s.water / 100 * 3 - sunk + math.sin(t * 0.9 + st.x * 0.01) * 0.45
+		s.pos.Position = v(st.x, y, st.z)
+		s.rot.CFrame = CFrame.Angles(0, st.heading, 0)
+			* CFrame.Angles(math.sin(t * 0.7) * 0.015 + sunk * 0.012, 0, math.sin(t * 0.55) * 0.02 + s.rudder * st.speed * 0.0013)
+	end
+end
+
+-- values the HUD reads (a few times a second is plenty)
+function Ships.publish()
+	for _, s in Ships.list do
+		local m = s.model
+		m:SetAttribute("Water", math.floor(math.min(100, s.water)))
+		m:SetAttribute("Leaks", Ships.leakCount(s))
+		m:SetAttribute("Sail", math.floor(s.sail * 100))
+		m:SetAttribute("Anchored", s.anchored)
+		m:SetAttribute("Speed", math.floor(s.state.speed))
+	end
+end
+
+return Ships
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="31">
+        <Properties>
+          <string name="Name">Treasure</string>
+          <string name="Source"><![CDATA[-- Voyages, digging, carrying chests and selling them.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local Config = require(RS.Shared.Config)
+local Characters = require(RS.Shared.Characters)
+local Util = require(script.Parent.Util)
+local World = require(script.Parent.World)
+local Ships = require(script.Parent.Ships)
+local Combat = require(script.Parent.Combat)
+local Enemies = require(script.Parent.Enemies)
+local Remotes = RS.Remotes
+
+local Treasure = { onSold = nil :: any } -- set by Main: (player, value, name)
+local voyages = {} -- [faction id] = { island, mark, digs }
+local v, rgb = Vector3.new, Color3.fromRGB
+local folder = Instance.new("Folder")
+folder.Name = "Treasure"
+folder.Parent = workspace
+local info = Instance.new("Folder") -- clients read each crew's voyage from here
+info.Name = "Voyages"
+info.Parent = RS
+for _, f in Characters.Factions do
+	local c = Instance.new("Configuration")
+	c.Name = f.id
+	c.Parent = info
+end
+
+local DIGS = 4
+
+local function pickTier()
+	local total = 0
+	for _, c in Config.Chests do
+		total += c.weight
+	end
+	local r = math.random() * total
+	for _, c in Config.Chests do
+		r -= c.weight
+		if r <= 0 then
+			return c
+		end
+	end
+	return Config.Chests[1]
+end
+
+function Treasure.chestModel(tier)
+	local m = Instance.new("Model")
+	m.Name = tier.name
+	local box = Util.part(m, v(3.2, 1.8, 2.2), CFrame.new(), tier.color)
+	m.PrimaryPart = box
+	Util.part(m, v(3.2, 2.2, 2.2), CFrame.new(0, 0.9, 0), tier.color, Enum.Material.Wood, "Cylinder")
+	for _, x in { -1.3, 0, 1.3 } do
+		Util.part(m, v(0.35, 2.4, 2.4), CFrame.new(x, 0.9, 0), tier.trim, Enum.Material.Metal, "Cylinder")
+		Util.part(m, v(0.35, 1.8, 2.36), CFrame.new(x, 0, 0), tier.trim, Enum.Material.Metal)
+	end
+	Util.part(m, v(0.7, 0.8, 0.3), CFrame.new(0, 0.7, -1.25), tier.trim, Enum.Material.Neon)
+	for _, p in m:GetChildren() do
+		local part = p :: BasePart
+		part.CanCollide = false
+		part.Massless = true
+		if part ~= box then
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1 = box, part
+			w.Parent = part
+			part.Anchored = false
+		end
+	end
+	return m, box
+end
+
+local function release(chest) -- cut whatever is holding the chest
+	local old = chest.PrimaryPart:FindFirstChild("Hold")
+	if old then
+		old:Destroy()
+	end
+end
+
+-- Rest a chest on the ground, a deck, or the water.
+function Treasure.place(chest, pos: Vector3)
+	release(chest)
+	local box = chest.PrimaryPart
+	local params = RaycastParams.new()
+	local skip: { Instance } = { folder, Combat.enemies }
+	for _, p in Players:GetPlayers() do
+		if p.Character then
+			table.insert(skip, p.Character)
+		end
+	end
+	params.FilterDescendantsInstances = skip
+	params.IgnoreWater = false
+	local hit = workspace:Raycast(pos + v(0, 2, 0), v(0, -80, 0), params)
+	local at = if hit then hit.Position else v(pos.X, 0, pos.Z)
+	box.Anchored = true
+	chest:PivotTo(CFrame.new(at + v(0, 0.9, 0)))
+	local ship = hit and Ships.fromPart(hit.Instance)
+	if ship and ship.alive then
+		chest:PivotTo(ship.root.CFrame.Rotation + at + ship.root.CFrame.UpVector * 0.9)
+		local w = Instance.new("WeldConstraint")
+		w.Name = "Hold"
+		w.Part0, w.Part1 = ship.root, box
+		w.Parent = box
+		box.Anchored = false
+	end
+	chest.Parent = folder
+	chest:SetAttribute("Held", false)
+	box.PickUp.Enabled = true
+end
+
+function Treasure.carriedBy(player)
+	for _, c in folder:GetChildren() do
+		if c:GetAttribute("Holder") == player.UserId and c:GetAttribute("Held") then
+			return c
+		end
+	end
+	return nil
+end
+
+local function pickUp(player, chest)
+	local hum, root = Util.living(player.Character)
+	if not hum or chest:GetAttribute("Held") or Treasure.carriedBy(player) or player:GetAttribute("Station") then
+		return
+	end
+	release(chest)
+	local box = chest.PrimaryPart
+	chest:SetAttribute("Held", true)
+	chest:SetAttribute("Holder", player.UserId)
+	box.PickUp.Enabled = false
+	box.Anchored = false
+	local w = Instance.new("Weld")
+	w.Name = "Hold"
+	w.Part0, w.Part1 = root, box
+	w.C0 = CFrame.new(0, 0.2, -2.3)
+	w.Parent = box
+	player.Character:SetAttribute("Carrying", true)
+	Combat.refreshSpeed(player.Character)
+end
+
+function Treasure.drop(player)
+	local chest = Treasure.carriedBy(player)
+	if chest then
+		Treasure.place(chest, chest.PrimaryPart.Position)
+	end
+	if player.Character then
+		player.Character:SetAttribute("Carrying", nil)
+		Combat.refreshSpeed(player.Character)
+	end
+end
+
+function Treasure.spawnChest(pos, tier: any?)
+	tier = tier or pickTier()
+	local chest, box = Treasure.chestModel(tier)
+	chest:SetAttribute("Value", tier.value)
+	chest.Parent = folder
+	Util.sign(box, tier.name, 3.5, tier.trim).MaxDistance = 60
+	Util.prompt(box, "PickUp", "Carry", tier.name, 0.3, function(player)
+		pickUp(player, chest)
+	end)
+	Treasure.place(chest, pos)
+	return chest
+end
+
+-- Chests on a sinking ship float free. Runs before the ship model is destroyed.
+function Treasure.rescueFrom(ship)
+	for _, chest in folder:GetChildren() do
+		if chest:IsA("Model") and chest.PrimaryPart then
+			local hold = chest.PrimaryPart:FindFirstChild("Hold")
+			if hold and hold:IsA("WeldConstraint") and hold.Part0 == ship.root then
+				local p = chest.PrimaryPart.Position
+				release(chest)
+				chest.PrimaryPart.Anchored = true
+				chest:PivotTo(CFrame.new(p.X, 0.6, p.Z))
+			end
+		end
+	end
+end
+
+function Treasure.sell(player)
+	local chest = Treasure.carriedBy(player)
+	if not chest then
+		Remotes.Notify:FireClient(player, "Bring me a chest and we'll talk.")
+		return
+	end
+	local value, name = chest:GetAttribute("Value"), chest.Name
+	chest:Destroy()
+	player.Character:SetAttribute("Carrying", nil)
+	Combat.refreshSpeed(player.Character)
+	Treasure.onSold(player, value, name)
+end
+
+-- voyages ------------------------------------------------------------------------
+local function publish(id)
+	local c, voyage = info:FindFirstChild(id), voyages[id]
+	c:SetAttribute("Island", voyage and voyage.island.name)
+	c:SetAttribute("Target", voyage and voyage.pos)
+	c:SetAttribute("Digs", voyage and voyage.digs)
+end
+
+function Treasure.startVoyage(player)
+	local id = player:GetAttribute("Faction")
+	if not id then
+		return
+	end
+	if voyages[id] then
+		Remotes.Notify:FireClient(player, "Your crew already has a map: " .. voyages[id].island.name)
+		return
+	end
+	local choices = {}
+	for _, i in Config.Islands do
+		if i.kind ~= "outpost" then
+			table.insert(choices, i)
+		end
+	end
+	local island = choices[math.random(#choices)]
+	local pos = World.spot(island, 0.3, 0.7)
+	local f = Characters.FactionById[id]
+	local mark = Instance.new("Model")
+	mark.Name = "Mark"
+	local base = Util.part(mark, v(7, 0.3, 1.5), CFrame.new(pos + v(0, 0.2, 0)) * CFrame.Angles(0, math.pi / 4, 0), f.color, Enum.Material.Neon)
+	Util.part(mark, v(7, 0.3, 1.5), CFrame.new(pos + v(0, 0.2, 0)) * CFrame.Angles(0, -math.pi / 4, 0), f.color, Enum.Material.Neon)
+	for _, p in mark:GetChildren() do
+		(p :: BasePart).CanCollide = false
+	end
+	mark.Parent = folder
+	local voyage = { island = island, pos = pos, mark = mark, digs = 0 }
+	voyages[id] = voyage
+	Util.prompt(base, "Dig", "Dig", f.name .. " treasure", 0.9, function(digger)
+		if voyages[id] ~= voyage or not Util.living(digger.Character) then
+			return
+		end
+		voyage.digs += 1
+		Combat.effect("swing", { model = digger.Character, heavy = true })
+		Combat.effect("impact", { id = 0, pos = pos, radius = 5, color = rgb(214, 190, 140) })
+		if voyage.digs == 2 then
+			for i = 1, 3 do
+				local a = i * 2.1
+				Enemies.spawn(World.ground(pos.X + math.cos(a) * 14, pos.Z + math.sin(a) * 14))
+			end
+			Remotes.Notify:FireClient(digger, "The Drowned heard your shovel!")
+		end
+		if voyage.digs >= DIGS then
+			mark:Destroy()
+			voyages[id] = nil
+			local chest = Treasure.spawnChest(pos)
+			Treasure.tell(id, chest.Name .. " unearthed! Get it back to Lanternfall.")
+		end
+		publish(id)
+	end)
+	publish(id)
+	Treasure.tell(id, "New voyage: dig on " .. island.name .. ". Press M for the map.")
+end
+
+function Treasure.tell(factionId, text)
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Faction") == factionId then
+			Remotes.Notify:FireClient(p, text)
+		end
+	end
+end
+
+return Treasure
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="32">
+        <Properties>
+          <string name="Name">Util</string>
+          <string name="Source"><![CDATA[local Util = {}
+
+function Util.part(parent, size, cf, color, mat, shape)
+	local p = if shape == "Wedge" then Instance.new("WedgePart") else Instance.new("Part")
+	if shape == "Cylinder" then
+		(p :: Part).Shape = Enum.PartType.Cylinder
+	elseif shape == "Ball" then
+		(p :: Part).Shape = Enum.PartType.Ball
+	end
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = mat or Enum.Material.WoodPlanks
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = parent
+	return p
+end
+
+function Util.prompt(parent, name, action, object, hold, callback)
+	local p = Instance.new("ProximityPrompt")
+	p.Name = name
+	p.ActionText = action
+	p.ObjectText = object
+	p.HoldDuration = hold
+	p.MaxActivationDistance = 9
+	p.RequiresLineOfSight = false
+	p.Parent = parent
+	if callback then
+		p.Triggered:Connect(callback)
+	end
+	return p
+end
+
+function Util.sign(parent, text, offsetY, color)
+	local b = Instance.new("BillboardGui")
+	b.Size = UDim2.fromScale(12, 2)
+	b.StudsOffsetWorldSpace = Vector3.new(0, offsetY, 0)
+	b.MaxDistance = 160
+	b.LightInfluence = 0
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.FredokaOne
+	l.TextScaled = true
+	l.TextColor3 = color or Color3.fromRGB(255, 240, 210)
+	l.TextStrokeTransparency = 0.4
+	l.Text = text
+	l.Parent = b
+	b.Parent = parent
+	return b
+end
+
+-- Living humanoid + root for a model, or nil.
+function Util.living(model)
+	if not model then
+		return nil
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if hum and root and hum.Health > 0 then
+		return hum, root
+	end
+	return nil
+end
+
+return Util
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="33">
+        <Properties>
+          <string name="Name">World</string>
+          <string name="Source"><![CDATA[-- Builds the sea, the islands and the outpost when the server starts.
+local RS = game:GetService("ReplicatedStorage")
+local Config = require(RS.Shared.Config)
+local Characters = require(RS.Shared.Characters)
+local Util = require(script.Parent.Util)
+
+local World = { circles = {}, berths = {}, spawns = {}, prompts = {} }
+local terrain = workspace.Terrain
+local rng = Random.new(4127)
+local rgb = Color3.fromRGB
+local WOOD, DARKWOOD, STONE = rgb(146, 104, 68), rgb(92, 62, 44), rgb(140, 138, 146)
+
+local folder = Instance.new("Folder")
+folder.Name = "Map"
+folder.Parent = workspace
+
+local onlyLand = RaycastParams.new()
+onlyLand.FilterType = Enum.RaycastFilterType.Include
+onlyLand.FilterDescendantsInstances = { terrain }
+onlyLand.IgnoreWater = true
+
+function World.ground(x, z): Vector3
+	local hit = workspace:Raycast(Vector3.new(x, 180, z), Vector3.new(0, -260, 0), onlyLand)
+	return if hit then hit.Position else Vector3.new(x, 0, z)
+end
+
+-- A dry, fairly flat place on an island.
+function World.spot(island, minFrac, maxFrac): Vector3
+	local best = World.ground(island.x, island.z)
+	for _ = 1, 25 do
+		local a, d = rng:NextNumber(0, 2 * math.pi), island.r * rng:NextNumber(minFrac, maxFrac)
+		local x, z = island.x + math.cos(a) * d, island.z + math.sin(a) * d
+		local hit = workspace:Raycast(Vector3.new(x, 180, z), Vector3.new(0, -260, 0), onlyLand)
+		if hit and hit.Position.Y > 2 and hit.Normal.Y > 0.8 then
+			return hit.Position
+		end
+	end
+	return best
+end
+
+local function disc(x, z, r, top, mat)
+	local h = top + Config.OCEAN_DEPTH
+	terrain:FillCylinder(CFrame.new(x, top - h / 2, z), h, r, mat)
+end
+
+local function sea()
+	local tile = 240
+	local half = Config.WORLD_HALF
+	for x = -half, half - tile, tile do
+		for z = -half, half - tile, tile do
+			terrain:FillBlock(
+				CFrame.new(x + tile / 2, -Config.OCEAN_DEPTH / 2, z + tile / 2),
+				Vector3.new(tile, Config.OCEAN_DEPTH, tile),
+				Enum.Material.Water
+			)
+		end
+		task.wait()
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local bed = Util.part(folder, Vector3.new(half, 4, half), CFrame.new(sx * half / 2, -Config.OCEAN_DEPTH - 2, sz * half / 2), rgb(196, 178, 134), Enum.Material.Sand)
+			bed.Name = "Seabed"
+		end
+		-- painted water out to the horizon, past where ships can sail
+		for i = -1, 1 do
+			local far = half + 1000
+			for _, cf in { CFrame.new(sx * far, -1.5, i * 2000), CFrame.new(i * 2000, -1.5, sx * far) } do
+				Util.part(folder, Vector3.new(2000, 2, 2000), cf, rgb(24, 104, 122), Enum.Material.SmoothPlastic).Name = "Horizon"
+			end
+		end
+	end
+end
+
+local function palm(pos, height)
+	local cf = CFrame.new(pos - Vector3.new(0, 1, 0)) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0)
+	for _ = 1, 5 do
+		local seg = height / 5
+		cf *= CFrame.Angles(math.rad(6), 0, 0)
+		Util.part(folder, Vector3.new(1.5, seg + 0.4, 1.5), cf * CFrame.new(0, seg / 2, 0), rgb(134, 100, 70), Enum.Material.Wood)
+		cf *= CFrame.new(0, seg, 0)
+	end
+	for i = 1, 7 do
+		local leaf = cf * CFrame.Angles(0, i * 0.9, 0) * CFrame.Angles(math.rad(-22), 0, 0)
+		local l = Util.part(folder, Vector3.new(2.4, 0.3, 9), leaf * CFrame.new(0, 0, -4.4), rgb(82, 160 + i * 5, 84), Enum.Material.Grass)
+		l.CanCollide = false
+	end
+end
+
+local function rock(pos, s)
+	Util.part(folder, Vector3.new(s, s * 0.8, s * 1.1), CFrame.new(pos) * CFrame.Angles(rng:NextNumber(), rng:NextNumber(0, 6), rng:NextNumber()), STONE, Enum.Material.Slate)
+end
+
+local function moth(pos, h)
+	Util.part(folder, Vector3.new(3, h, 3), CFrame.new(pos + Vector3.new(0, h / 2 - 1, 0)), rgb(96, 82, 98), Enum.Material.Wood)
+	for i = 1, 4 do
+		local off = Vector3.new(rng:NextNumber(-4, 4), h + rng:NextNumber(-2, 3), rng:NextNumber(-4, 4))
+		local b = Util.part(folder, Vector3.one * rng:NextNumber(8, 12), CFrame.new(pos + off), rgb(150 + i * 12, 110, 190), Enum.Material.Grass, "Ball")
+		b.CanCollide = false
+	end
+	local glow = Util.part(folder, Vector3.one, CFrame.new(pos + Vector3.new(2.5, 5, 0)), rgb(220, 190, 255), Enum.Material.Neon, "Ball")
+	local light = Instance.new("PointLight")
+	light.Color, light.Range = glow.Color, 22
+	light.Parent = glow
+end
+
+local landmarks = {}
+function landmarks.arch(o)
+	for i = 0, 10 do
+		local a = math.pi * i / 10
+		local p = o + Vector3.new(math.cos(a) * 24, math.sin(a) * 30 - 2, 0)
+		Util.part(folder, Vector3.new(11, 11, 12), CFrame.new(p) * CFrame.Angles(0, i * 0.2, a), rgb(170, 160, 150), Enum.Material.Rock)
+	end
+end
+function landmarks.bell(o)
+	for _, s in { -1, 1 } do
+		Util.part(folder, Vector3.new(4, 38, 4), CFrame.new(o + Vector3.new(14 * s, 18, 0)), DARKWOOD, Enum.Material.Wood)
+	end
+	Util.part(folder, Vector3.new(38, 4, 5), CFrame.new(o + Vector3.new(0, 38, 0)), DARKWOOD, Enum.Material.Wood)
+	for i, d in { { 9, 4, 34 }, { 13, 6, 29 }, { 16, 6, 23 }, { 20, 3, 18.5 } } do
+		Util.part(folder, Vector3.new(d[2], d[1], d[1]), CFrame.new(o + Vector3.new(0, d[3], 0)) * CFrame.Angles(0, 0, math.pi / 2), rgb(110 + i * 8, 160, 130), Enum.Material.CorrodedMetal, "Cylinder")
+	end
+end
+function landmarks.tower(o)
+	local cf = CFrame.new(o - Vector3.new(0, 3, 0)) * CFrame.Angles(0, 0, math.rad(13))
+	for i = 0, 5 do
+		local d = 20 - i * 1.6
+		Util.part(folder, Vector3.new(9, d, d), cf * CFrame.new(0, 4.5 + i * 9, 0) * CFrame.Angles(0, 0, math.pi / 2), if i % 2 == 0 then rgb(226, 214, 196) else rgb(196, 78, 66), Enum.Material.Brick, "Cylinder")
+	end
+	local lamp = Util.part(folder, Vector3.one * 8, cf * CFrame.new(0, 60, 0), rgb(255, 210, 120), Enum.Material.Neon, "Ball")
+	local light = Instance.new("PointLight")
+	light.Range, light.Color, light.Brightness = 60, lamp.Color, 3
+	light.Parent = lamp
+end
+function landmarks.wreck(o)
+	local cf = CFrame.new(o + Vector3.new(0, 5, 0)) * CFrame.Angles(0.15, 0.7, 0.45)
+	Util.part(folder, Vector3.new(14, 2, 50), cf, rgb(120, 82, 58))
+	for i = -5, 5 do
+		for _, s in { -1, 1 } do
+			if rng:NextNumber() > 0.2 then
+				Util.part(folder, Vector3.new(1.5, 14, 2), cf * CFrame.new(8 * s, 5, i * 4.6) * CFrame.Angles(0, 0, -0.3 * s), if i % 3 == 0 then rgb(96, 156, 130) else DARKWOOD, Enum.Material.Wood)
+			end
+		end
+	end
+	Util.part(folder, Vector3.new(2.5, 40, 2.5), cf * CFrame.new(0, 16, 4) * CFrame.Angles(0.3, 0, 0), DARKWOOD, Enum.Material.Wood)
+end
+function landmarks.grove(o)
+	for i = 1, 14 do
+		local a = i * 2.4
+		local d = 10 + i * 3.2
+		moth(World.ground(o.X + math.cos(a) * d, o.Z + math.sin(a) * d), rng:NextNumber(16, 26))
+	end
+end
+function landmarks.teeth(o)
+	for i = 1, 9 do
+		local a = i / 9 * 2 * math.pi
+		local h = rng:NextNumber(20, 40)
+		local p = World.ground(o.X + math.cos(a) * 40, o.Z + math.sin(a) * 40)
+		Util.part(folder, Vector3.new(8, h, 9), CFrame.lookAt(p, Vector3.new(o.X, p.Y, o.Z)) * CFrame.Angles(math.rad(-14), 0, 0) * CFrame.new(0, h / 2 - 3, 0), rgb(232, 226, 210), Enum.Material.Limestone, "Wedge")
+	end
+end
+
+local function stall(cf, color)
+	Util.part(folder, Vector3.new(12, 3.4, 3), cf * CFrame.new(0, 1.7, 0), WOOD)
+	for _, x in { -5.6, 5.6 } do
+		for _, z in { -1, 6 } do
+			Util.part(folder, Vector3.new(0.7, 10, 0.7), cf * CFrame.new(x, 5, z), DARKWOOD, Enum.Material.Wood)
+		end
+	end
+	for i = 0, 5 do
+		Util.part(folder, Vector3.new(2.3, 0.4, 10), cf * CFrame.new(-5.75 + i * 2.3, 10.4, 2.5) * CFrame.Angles(math.rad(-9), 0, 0), if i % 2 == 0 then color else rgb(246, 234, 208), Enum.Material.Fabric)
+	end
+end
+
+local function outpost(island)
+	local base = Vector3.new(island.x, 6, island.z)
+	-- plaza and tall lantern in the middle
+	Util.part(folder, Vector3.new(1, 58, 58), CFrame.new(base + Vector3.new(0, 0, 0)) * CFrame.Angles(0, 0, math.pi / 2), rgb(176, 160, 142), Enum.Material.Cobblestone, "Cylinder")
+	Util.part(folder, Vector3.new(4, 30, 4), CFrame.new(base + Vector3.new(0, 15, 0)), DARKWOOD, Enum.Material.Wood)
+	local lamp = Util.part(folder, Vector3.new(8, 10, 8), CFrame.new(base + Vector3.new(0, 34, 0)), rgb(255, 196, 110), Enum.Material.Neon)
+	Util.part(folder, Vector3.new(12, 1.5, 12), CFrame.new(base + Vector3.new(0, 39.7, 0)), rgb(150, 60, 48))
+	Util.part(folder, Vector3.new(10, 1.2, 10), CFrame.new(base + Vector3.new(0, 28.5, 0)), rgb(150, 60, 48))
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness = lamp.Color, 60, 2
+	light.Parent = lamp
+
+	-- the three services, facing the plaza
+	local function service(angle, text, promptName, action, color)
+		local dir = Vector3.new(math.sin(angle), 0, math.cos(angle))
+		local at = base + dir * 36
+		local cf = CFrame.lookAt(at, base)
+		stall(cf, color)
+		local counter = Util.part(folder, Vector3.new(3, 1.4, 1.6), cf * CFrame.new(0, 4.1, 0), color, Enum.Material.SmoothPlastic)
+		counter.Name = promptName
+		Util.sign(counter, text, 9)
+		World.prompts[promptName] = Util.prompt(counter, promptName, action, text, if promptName == "Merchant" then 0.4 else 0)
+	end
+	service(0, "Voyage Board", "Board", "Take a voyage", rgb(70, 130, 160))
+	service(math.pi / 2, "Chest Merchant", "Merchant", "Sell chest", rgb(206, 150, 50))
+	service(-math.pi / 2, "Shipwright", "Shipwright", "Upgrade ship", rgb(176, 78, 58))
+
+	-- one pier and one berth per crew
+	for i, f in Characters.Factions do
+		local a = math.rad(45 + 90 * (i - 1))
+		local dir = Vector3.new(math.sin(a), 0, math.cos(a))
+		local from, to = 60, island.r + 50
+		local mid = base + dir * ((from + to) / 2)
+		local cf = CFrame.lookAt(mid, mid + dir)
+		Util.part(folder, Vector3.new(9, 1, to - from), cf, WOOD)
+		for d = from + 6, to, 14 do
+			for _, s in { -4.8, 4.8 } do
+				local post = base + dir * d
+				Util.part(folder, Vector3.new(1.4, 26, 1.4), CFrame.lookAt(post, post + dir) * CFrame.new(s, -10, 0), DARKWOOD, Enum.Material.Wood)
+			end
+		end
+		for _, s in { -5, 5 } do
+			local flag = Util.part(folder, Vector3.new(0.3, 7, 4), cf * CFrame.new(s, 9, (to - from) / 2 - 3), f.color, Enum.Material.Fabric)
+			Util.part(folder, Vector3.new(0.6, 14, 0.6), flag.CFrame * CFrame.new(0, -3, 2), DARKWOOD, Enum.Material.Wood)
+			if s > 0 then
+				Util.sign(flag, f.name, 6, f.color)
+			end
+		end
+		local berth = base + dir * (island.r + 62)
+		-- moored side-on, so the gangway meets the end of the pier
+		World.berths[f.id] = { x = berth.X, z = berth.Z, heading = a + math.pi / 2 }
+		local s = base + dir * (from + 14) + Vector3.new(0, 4, 0)
+		World.spawns[f.id] = CFrame.lookAt(s, s + dir)
+	end
+end
+
+function World.build()
+	terrain:Clear()
+	sea()
+	for _, island in Config.Islands do
+		local x, z, r = island.x, island.z, island.r
+		disc(x, z, r + 14, -4, Enum.Material.Sand)
+		disc(x, z, r + 7, -1, Enum.Material.Sand)
+		disc(x, z, r, 2, Enum.Material.Sand)
+		disc(x, z, r * 0.88, 4, Enum.Material.Sand)
+		disc(x, z, r * 0.76, 6, Enum.Material.Grass)
+		if island.kind ~= "outpost" then
+			for _ = 1, 4 do
+				local a, d = rng:NextNumber(0, 6.28), r * rng:NextNumber(0.35, 0.55)
+				terrain:FillBall(Vector3.new(x + math.cos(a) * d, 2, z + math.sin(a) * d), rng:NextNumber(11, 17), Enum.Material.Grass)
+			end
+		end
+		table.insert(World.circles, { x = x, z = z, r = if island.kind == "outpost" then r + 30 else r + 4, name = island.name })
+	end
+	task.wait()
+	for _, island in Config.Islands do
+		if island.kind == "outpost" then
+			outpost(island)
+			for i = 1, 14 do -- palms round the edge, clear of the piers and stalls
+				local a = i / 14 * 2 * math.pi + 0.1
+				if math.abs(math.sin(2 * a)) < 0.85 then
+					palm(World.ground(island.x + math.sin(a) * 74, island.z + math.cos(a) * 74), 20)
+				end
+			end
+		else
+			landmarks[island.kind](World.ground(island.x, island.z))
+			for _ = 1, 8 do
+				palm(World.spot(island, 0.62, 0.9), rng:NextNumber(16, 26))
+			end
+			for _ = 1, 7 do
+				rock(World.spot(island, 0.3, 0.95), rng:NextNumber(3, 7))
+			end
+		end
+	end
+end
+
+return World
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="34">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="35">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="36">
+        <Properties>
+          <string name="Name">Client</string>
+        </Properties>
+        <Item class="ModuleScript" referent="37">
+          <Properties>
+            <string name="Name">Effects</string>
+            <string name="Source"><![CDATA[-- Draws what the server says happened. Nothing here affects gameplay.
+local RS = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+local UI = require(script.Parent.UI)
+
+local Effects = {}
+local folder = Instance.new("Folder")
+folder.Name = "Effects"
+folder.Parent = workspace
+local v = Vector3.new
+local shots = {}
+
+local function part(shape, size, cf, color, transparency)
+	local p = Instance.new("Part")
+	p.Shape = shape
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = Enum.Material.Neon
+	p.Transparency = transparency or 0
+	p.Anchored = true
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+	p.Parent = folder
+	return p
+end
+
+local function tween(o, seconds, goal, style: Enum.EasingStyle?)
+	TweenService:Create(o, TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+end
+
+local function sound(pos, id, volume, pitch)
+	local p = part(Enum.PartType.Ball, v(0.1, 0.1, 0.1), CFrame.new(pos), Color3.new(), 1)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume
+	s.PlaybackSpeed = pitch
+	s.RollOffMaxDistance = 220
+	s.Parent = p
+	s:Play()
+	Debris:AddItem(p, 3)
+end
+
+local function ring(pos, radius, color, seconds)
+	local r = part(Enum.PartType.Cylinder, v(0.4, 2, 2), CFrame.new(pos) * CFrame.Angles(0, 0, math.pi / 2), color, 0.3)
+	tween(r, seconds, { Size = v(0.2, radius * 2, radius * 2), Transparency = 1 })
+	Debris:AddItem(r, seconds)
+end
+
+local function burst(pos, color, count, speed, size)
+	for _ = 1, count do
+		local d = v(math.random() - 0.5, math.random() * 0.8, math.random() - 0.5).Unit
+		local b = part(Enum.PartType.Block, Vector3.one * size, CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, 0), color)
+		tween(b, 0.5, { CFrame = CFrame.new(pos + d * speed) * CFrame.Angles(math.random() * 6, 0, math.random() * 6), Size = Vector3.one * 0.05 })
+		Debris:AddItem(b, 0.5)
+	end
+end
+
+local play = {}
+
+function play.projectile(d)
+	local p = part(Enum.PartType.Ball, Vector3.one * d.size * 1.3, CFrame.new(d.pos), d.color)
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = v(0, d.size * 0.5, 0), v(0, -d.size * 0.5, 0)
+	a0.Parent, a1.Parent = p, p
+	local t = Instance.new("Trail")
+	t.Attachment0, t.Attachment1 = a0, a1
+	t.Lifetime = 0.25
+	t.Color = ColorSequence.new(d.color)
+	t.Transparency = NumberSequence.new(0.2, 1)
+	t.LightEmission = 0.6
+	t.FaceCamera = true
+	t.Parent = p
+	shots[d.id] = { part = p, pos = d.pos, vel = d.vel, g = d.gravity, dies = os.clock() + d.life }
+end
+
+function play.impact(d)
+	local s = shots[d.id]
+	if s then
+		s.part:Destroy()
+		shots[d.id] = nil
+	end
+	if d.water then
+		local splash = part(Enum.PartType.Cylinder, v(1, 4, 4), CFrame.new(d.pos) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(210, 245, 250), 0.3)
+		tween(splash, 0.6, { Size = v(16, 1, 1), CFrame = splash.CFrame + v(0, 7, 0), Transparency = 1 })
+		Debris:AddItem(splash, 0.6)
+		sound(d.pos, "rbxasset://sounds/impact_water.mp3", 0.5, 1)
+	else
+		sound(d.pos, "rbxasset://sounds/collide.wav", 0.6, 0.7)
+	end
+	ring(d.pos + v(0, 0.3, 0), d.radius, d.color, 0.4)
+	burst(d.pos, d.color, 8, d.radius * 1.2, 0.8)
+end
+
+function play.muzzle(d)
+	burst(d.pos + d.dir * 2, Color3.fromRGB(255, 200, 120), 8, 7, 1.2)
+	sound(d.pos, "rbxasset://sounds/collide.wav", 1, 0.45)
+end
+
+function play.slash(d)
+	local root = d.model and d.model:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	local n = 9
+	for i = 1, n do
+		local a = math.rad((i - (n + 1) / 2) / n * d.angle)
+		local cf = CFrame.lookAlong(root.Position, d.dir) * CFrame.Angles(0, -a, 0)
+		task.delay(i * 0.012, function()
+			local p = part(Enum.PartType.Block, v(d.range * math.rad(d.angle) / n * 1.1, 0.15, d.range * 0.35), cf * CFrame.new(0, 0.3, -d.range * 0.7), d.color, 0.15)
+			tween(p, 0.22, { Transparency = 1, Size = v(p.Size.X, 0.05, 0.2), CFrame = cf * CFrame.new(0, 0.3, -d.range) })
+			Debris:AddItem(p, 0.25)
+		end)
+	end
+	sound(root.Position, "rbxasset://sounds/swordslash.wav", 0.4, 0.9 + math.random() * 0.25)
+end
+
+function play.nova(d)
+	ring(d.pos - v(0, 2, 0), d.radius, d.color, 0.5)
+	local b = part(Enum.PartType.Ball, Vector3.one * 2, CFrame.new(d.pos), d.color, 0.5)
+	tween(b, 0.4, { Size = Vector3.one * d.radius * 1.6, Transparency = 1 })
+	Debris:AddItem(b, 0.4)
+	burst(d.pos, d.color, 10, d.radius, 0.7)
+end
+
+function play.zone(d)
+	local disc = part(Enum.PartType.Cylinder, v(0.3, 1, 1), CFrame.new(d.pos + v(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2), d.color, 0.65)
+	tween(disc, 0.35, { Size = v(0.3, d.radius * 2, d.radius * 2) })
+	local e = Instance.new("ParticleEmitter")
+	e.Color = ColorSequence.new(d.color)
+	e.LightEmission = 0.7
+	e.Rate, e.Lifetime, e.Speed = 50, NumberRange.new(0.8, 1.5), NumberRange.new(3, 6)
+	e.Size = NumberSequence.new(0.5, 0)
+	e.EmissionDirection = Enum.NormalId.Right
+	e.Parent = disc
+	if d.attach then
+		task.spawn(function()
+			while disc.Parent and d.attach.Parent do
+				disc.CFrame = d.attach.CFrame * CFrame.new(d.offset + v(0, 0.25, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+				RunService.Heartbeat:Wait()
+			end
+		end)
+	end
+	task.delay(d.duration, function()
+		e.Enabled = false
+		tween(disc, 0.5, { Transparency = 1 })
+		Debris:AddItem(disc, 1.5)
+	end)
+end
+
+function play.buff(d)
+	if d.model and d.model.Parent then
+		local h = Instance.new("Highlight")
+		h.FillColor, h.OutlineColor = d.color, d.color
+		h.FillTransparency, h.OutlineTransparency = 0.75, 0.2
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = d.model
+		Debris:AddItem(h, d.duration)
+	end
+end
+
+function play.number(d)
+	local p = part(Enum.PartType.Ball, v(0.1, 0.1, 0.1), CFrame.new(d.pos + v(math.random() * 2 - 1, 3, 0)), Color3.new(), 1)
+	local b = UI.new("BillboardGui", { Size = UDim2.fromOffset(80, 34), AlwaysOnTop = true, MaxDistance = 150 }, p)
+	local l = UI.text(tostring(d.amount), 28, { Size = UDim2.fromScale(1, 1), Font = UI.title, TextColor3 = UI.gold, TextStrokeTransparency = 0.2 }, b)
+	tween(p, 0.8, { CFrame = p.CFrame + v(0, 4, 0) })
+	tween(l, 0.8, { TextTransparency = 1, TextStrokeTransparency = 1 }, Enum.EasingStyle.Quint)
+	Debris:AddItem(p, 0.8)
+end
+
+-- Weapon swing by turning the shoulder joint, so no uploaded animation is needed.
+local swinging = {}
+function play.swing(d)
+	local model = d.model
+	if not model or swinging[model] then
+		return
+	end
+	local joint = model:FindFirstChild("RightShoulder", true) or model:FindFirstChild("Right Shoulder", true)
+	if not joint or not joint:IsA("Motor6D") then
+		return
+	end
+	swinging[model] = true
+	local base = joint.C0
+	local r6 = joint.Name == "Right Shoulder"
+	local function pose(deg)
+		return base * (if r6 then CFrame.Angles(0, 0, math.rad(deg)) else CFrame.Angles(math.rad(deg), 0, 0))
+	end
+	tween(joint, 0.08, { C0 = pose(if d.heavy then 160 else 120) })
+	task.wait(0.08)
+	tween(joint, 0.1, { C0 = pose(25) }, Enum.EasingStyle.Back)
+	task.wait(0.16)
+	tween(joint, 0.12, { C0 = base })
+	task.wait(0.12)
+	joint.C0 = base
+	swinging[model] = nil
+end
+
+RS.Remotes.Effect.OnClientEvent:Connect(function(kind, data)
+	if play[kind] then
+		play[kind](data)
+	end
+end)
+
+RunService.Heartbeat:Connect(function(dt)
+	for id, s in shots do
+		s.pos += s.vel * dt
+		s.vel -= v(0, s.g * dt, 0)
+		s.part.CFrame = CFrame.new(s.pos)
+		if os.clock() > s.dies + 0.3 then
+			s.part:Destroy()
+			shots[id] = nil
+		end
+	end
+end)
+
+-- dotted arc shown while aiming a cannon
+local dots = {}
+for i = 1, 16 do
+	dots[i] = part(Enum.PartType.Ball, Vector3.one * (1.1 - i * 0.04), CFrame.new(0, -200, 0), Color3.fromRGB(255, 240, 200), 0.25)
+end
+function Effects.arc(origin: Vector3?, velocity: Vector3?, gravity: number?)
+	for i, dot in dots do
+		if origin and velocity and gravity then
+			local t = i * 0.11
+			dot.CFrame = CFrame.new(origin + velocity * t - v(0, 0.5 * gravity * t * t, 0))
+		else
+			dot.CFrame = CFrame.new(0, -200, 0)
+		end
+	end
+end
+
+return Effects
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="38">
+          <Properties>
+            <string name="Name">Hud</string>
+            <string name="Source"><![CDATA[-- In-game screen: health, abilities, ship status, voyage, map, shop, messages.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local Config = require(RS.Shared.Config)
+local Characters = require(RS.Shared.Characters)
+local UI = require(script.Parent.UI)
+
+local Hud = { onAbility = nil :: any, onSwitch = nil :: any }
+local player = Players.LocalPlayer
+local Remotes = RS.Remotes
+local U, O = UDim2.fromScale, UDim2.fromOffset
+local LEFT = Enum.TextXAlignment.Left
+local gui = UI.new("ScreenGui", { Name = "Hud", ResetOnSpawn = false, Enabled = false }, player:WaitForChild("PlayerGui"))
+
+local function bar(parent, props, color)
+	local back = UI.frame(props, parent)
+	back.BackgroundColor3 = UI.ink
+	UI.round(back, 8)
+	local fill = UI.frame({ Size = U(1, 1), BackgroundColor3 = color }, back)
+	UI.round(fill, 8)
+	return back, fill
+end
+
+-- bottom centre: health and abilities
+local dock = UI.frame({ Size = O(400, 104), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
+local hpBack, hpFill = bar(dock, { Size = UDim2.new(1, 0, 0, 24), Position = O(0, 80) }, UI.coral)
+local hpText = UI.text("", 16, { Size = U(1, 1), Font = UI.title, ZIndex = 3 }, hpBack)
+local slots = {}
+for i = 0, 2 do
+	local b = UI.new("TextButton", { Text = "", Size = O(128, 70), Position = O(i * 136, 0), BackgroundColor3 = UI.panel, ClipsDescendants = true }, dock)
+	local stroke = UI.round(b, 12, UI.line)
+	local shade = UI.frame({ Size = U(1, 0), Position = U(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.ink, BackgroundTransparency = 0.3, ZIndex = 2 }, b)
+	UI.text(({ [0] = "CLICK", "Q", "R" })[i], 13, { Size = O(60, 18), Position = O(8, 5), TextColor3 = UI.dim, TextXAlignment = LEFT, ZIndex = 3 }, b)
+	local label = UI.text("Attack", 17, { Size = UDim2.new(1, -12, 0, 38), Position = O(6, 26), Font = UI.title, ZIndex = 3 }, b)
+	slots[i] = { stroke = stroke, shade = shade, label = label }
+	b.Activated:Connect(function()
+		Hud.onAbility(i)
+	end)
+end
+
+-- top left: gold and crew
+local purse = UI.frame({ Size = O(220, 58), Position = O(12, 12), BackgroundTransparency = 0.15 }, gui)
+UI.round(purse, 12)
+local goldText = UI.text("0 gold", 24, { Size = UDim2.new(1, -20, 0, 28), Position = O(12, 4), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = LEFT }, purse)
+local crewText = UI.text("", 14, { Size = UDim2.new(1, -20, 0, 18), Position = O(12, 34), TextColor3 = UI.dim, TextXAlignment = LEFT }, purse)
+
+-- left: ship panel
+local shipBox = UI.frame({ Size = O(220, 142), Position = UDim2.new(0, 12, 0, 80), BackgroundTransparency = 0.15 }, gui)
+UI.round(shipBox, 12)
+local shipName = UI.text("", 17, { Size = UDim2.new(1, -24, 0, 22), Position = O(12, 8), Font = UI.title, TextXAlignment = LEFT }, shipBox)
+local waterText = UI.text("", 14, { Size = UDim2.new(1, -24, 0, 18), Position = O(12, 34), TextXAlignment = LEFT }, shipBox)
+local _, waterFill = bar(shipBox, { Size = UDim2.new(1, -24, 0, 12), Position = O(12, 54) }, UI.sea)
+local sailText = UI.text("", 14, { Size = UDim2.new(1, -24, 0, 18), Position = O(12, 74), TextXAlignment = LEFT }, shipBox)
+local _, sailFill = bar(shipBox, { Size = UDim2.new(1, -24, 0, 12), Position = O(12, 94) }, UI.paper)
+local windText = UI.text("", 14, { Size = UDim2.new(1, -24, 0, 18), Position = O(12, 114), TextColor3 = UI.dim, TextXAlignment = LEFT }, shipBox)
+
+-- small buttons under it
+local function small(text, y, callback)
+	local b = UI.button(text, 15, { Size = O(106, 34), Position = O(12 + (y % 2) * 114, 230 + (y // 2) * 40), BackgroundColor3 = UI.panel }, gui)
+	b.Activated:Connect(callback)
+	return b
+end
+local map: any
+small("Map (M)", 0, function()
+	Hud.toggleMap()
+end)
+small("Recall ship", 1, function()
+	Remotes.Recall:FireServer()
+end)
+small("Switch", 2, function()
+	Hud.onSwitch()
+end)
+local dropButton = small("Drop (G)", 3, function()
+	Remotes.Drop:FireServer()
+end)
+
+-- top centre: objective and messages
+local goal = UI.text("", 20, { Size = O(460, 30), Position = UDim2.new(0.5, 0, 0, 12), AnchorPoint = Vector2.new(0.5, 0), Font = UI.title, TextStrokeTransparency = 0.5 }, gui)
+local toast = UI.text("", 19, { Size = O(480, 44), Position = UDim2.new(0.5, 0, 0, 50), AnchorPoint = Vector2.new(0.5, 0), BackgroundTransparency = 1, BackgroundColor3 = UI.ink, TextTransparency = 1 }, gui)
+UI.round(toast, 12)
+local toastId = 0
+function Hud.notify(text)
+	toastId += 1
+	local mine = toastId
+	toast.Text = text
+	toast.TextTransparency, toast.BackgroundTransparency = 0, 0.15
+	task.delay(4, function()
+		if mine == toastId then
+			TweenService:Create(toast, TweenInfo.new(0.5), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
+		end
+	end)
+end
+Remotes.Notify.OnClientEvent:Connect(Hud.notify)
+
+local station = UI.text("", 19, { Size = O(520, 30), Position = UDim2.new(0.5, 0, 1, -150), AnchorPoint = Vector2.new(0.5, 0), Font = UI.title, TextStrokeTransparency = 0.4 }, gui)
+local leave = UI.button("Leave (X)", 17, { Size = O(120, 36), Position = UDim2.new(0.5, 0, 1, -194), AnchorPoint = Vector2.new(0.5, 0), Visible = false }, gui)
+leave.Activated:Connect(function()
+	Remotes.LeaveStation:FireServer()
+end)
+
+-- map ----------------------------------------------------------------------------
+map = UI.frame({ Size = O(460, 460), Position = U(0.5, 0.48), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = Color3.fromRGB(222, 204, 164), Visible = false }, gui)
+UI.round(map, 14, Color3.fromRGB(120, 84, 56))
+local function toMap(x, z)
+	return U(0.5 + x / (2 * Config.WORLD_HALF), 0.5 + z / (2 * Config.WORLD_HALF))
+end
+local function dot(size, color, z)
+	local d = UI.frame({ Size = O(size, size), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color, ZIndex = z }, map)
+	UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }, d)
+	return d
+end
+local brown = Color3.fromRGB(74, 48, 36)
+for _, i in Config.Islands do
+	local d = dot(i.r * 0.46, if i.kind == "outpost" then UI.coral else Color3.fromRGB(134, 146, 92), 2)
+	d.Position = toMap(i.x, i.z)
+	UI.text(i.name, 14, { Size = O(110, 18), Position = toMap(i.x, i.z) + O(0, 20), AnchorPoint = Vector2.new(0.5, 0), TextColor3 = brown, Font = UI.title, ZIndex = 3 }, map)
+end
+local cross = UI.text("X", 30, { Size = O(30, 30), AnchorPoint = Vector2.new(0.5, 0.5), Font = UI.title, TextColor3 = Color3.fromRGB(196, 40, 40), ZIndex = 5, Visible = false }, map)
+local shipDots = {}
+local me = UI.text("▲", 22, { Size = O(22, 22), AnchorPoint = Vector2.new(0.5, 0.5), TextColor3 = brown, ZIndex = 6 }, map)
+function Hud.toggleMap()
+	map.Visible = not map.Visible
+end
+
+-- shipwright -----------------------------------------------------------------------
+local shop = UI.frame({ Size = O(430, 300), Position = U(0.5, 0.45), AnchorPoint = Vector2.new(0.5, 0.5), Visible = false }, gui)
+UI.round(shop, 16, UI.line)
+UI.text("Shipwright", 28, { Size = O(300, 36), Position = O(20, 12), Font = UI.title, TextXAlignment = LEFT }, shop)
+UI.button("X", 18, { Size = O(34, 34), Position = O(382, 12), BackgroundColor3 = UI.ink }, shop).Activated:Connect(function()
+	shop.Visible = false
+end)
+local buyButtons = {}
+for i, key in { "Hull", "Sails", "Cannons" } do
+	local up = Config.Upgrades[key]
+	local y = 62 + (i - 1) * 76
+	UI.text(up.name, 19, { Size = O(230, 24), Position = O(20, y + 6), Font = UI.title, TextXAlignment = LEFT }, shop)
+	UI.text(up.desc, 14, { Size = O(230, 20), Position = O(20, y + 32), TextColor3 = UI.dim, TextXAlignment = LEFT }, shop)
+	local b = UI.button("", 17, { Size = O(140, 48), Position = O(270, y + 6) }, shop)
+	b.Activated:Connect(function()
+		Remotes.Buy:FireServer(key)
+	end)
+	buyButtons[key] = b
+end
+function Hud.openShop()
+	shop.Visible = true
+end
+
+-- floating markers -------------------------------------------------------------------
+local function marker(text, color)
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanQuery, p.Transparency = true, false, false, 1
+	p.Size = Vector3.one
+	p.Parent = workspace
+	local b = UI.new("BillboardGui", { Size = O(170, 26), AlwaysOnTop = true, Enabled = false }, p)
+	local l = UI.text(text, 16, { Size = U(1, 1), Font = UI.title, TextColor3 = color, TextStrokeTransparency = 0.3 }, b)
+	return function(pos: Vector3?, label: string?)
+		b.Enabled = pos ~= nil
+		if pos then
+			p.Position = pos
+			l.Text = label
+		end
+	end
+end
+local markTarget, markShip, markHome = marker("", UI.gold), marker("", UI.sea), marker("", UI.coral)
+
+function Hud.myShip()
+	for _, m in workspace.Ships:GetChildren() do
+		if m:GetAttribute("Faction") == player:GetAttribute("Faction") and m.PrimaryPart then
+			return m
+		end
+	end
+	return nil
+end
+
+function Hud.setVisible(on)
+	gui.Enabled = on
+end
+
+function Hud.update()
+	local def = Characters.ById[player:GetAttribute("Character") or ""]
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not def or not hum or not root then
+		return
+	end
+	hpFill.Size = U(math.clamp(hum.Health / hum.MaxHealth, 0, 1), 1)
+	hpText.Text = math.ceil(hum.Health) .. " / " .. math.floor(hum.MaxHealth)
+	for i = 1, 2 do
+		local ab, s = def.abilities[i], slots[i]
+		local left = math.max(0, (player:GetAttribute("Ready" .. i) or 0) - workspace:GetServerTimeNow())
+		s.shade.Size = U(1, math.clamp(left / ab.cd, 0, 1))
+		s.label.Text = if left > 0 then ab.name .. "  " .. math.ceil(left) else ab.name
+		s.stroke.Color = if left > 0 then UI.line else def.color
+	end
+	local stats = player:FindFirstChild("leaderstats")
+	goldText.Text = (if stats and stats:FindFirstChild("Gold") then stats.Gold.Value else 0) .. " gold"
+	crewText.Text = def.name .. ", " .. Characters.FactionById[def.faction].name
+	dropButton.Visible = char:GetAttribute("Carrying") == true
+
+	local ship = Hud.myShip()
+	shipBox.Visible = ship ~= nil
+	if ship then
+		local water, leaks, sail = ship:GetAttribute("Water") or 0, ship:GetAttribute("Leaks") or 0, ship:GetAttribute("Sail") or 0
+		shipName.Text = ship:GetAttribute("DisplayName") or ""
+		waterText.Text = "Water " .. water .. "%   " .. (if leaks > 0 then leaks .. " leaks!" else "No leaks")
+		waterText.TextColor3 = if leaks > 0 or water > 40 then UI.coral else UI.paper
+		waterFill.Size = U(water / 100, 1)
+		sailText.Text = if ship:GetAttribute("Anchored") then "Anchor is down" else "Sail " .. sail .. "%   Speed " .. (ship:GetAttribute("Speed") or 0)
+		sailFill.Size = U(sail / 100, 1)
+		local look = ship.PrimaryPart.CFrame.LookVector
+		local w = workspace:GetAttribute("Wind") or 0
+		local d = look:Dot(Vector3.new(-math.sin(w), 0, -math.cos(w)))
+		windText.Text = if d > 0.4 then "Wind behind you" elseif d < -0.4 then "Sailing into the wind" else "Wind across the deck"
+	end
+	local shipPos = ship and ship.PrimaryPart.Position
+	markShip(if shipPos and (shipPos - root.Position).Magnitude > 60 then shipPos + Vector3.new(0, 48, 0) else nil, "Your ship")
+
+	local voyage = RS.Voyages:FindFirstChild(def.faction)
+	local target = voyage and voyage:GetAttribute("Target")
+	local home = root.Position.Magnitude
+	markHome(if home > 250 then Vector3.new(0, 60, 0) else nil, "Lanternfall  " .. math.floor(home))
+	if char:GetAttribute("Carrying") then
+		goal.Text = if home < Config.SAFE_RADIUS then "Sell it to the Chest Merchant" else "Get the chest aboard and sail to Lanternfall"
+	elseif target then
+		goal.Text = "Dig on " .. voyage:GetAttribute("Island") .. "  (" .. (voyage:GetAttribute("Digs") or 0) .. "/4)"
+	else
+		goal.Text = "Take a voyage from the board at Lanternfall"
+	end
+	markTarget(target and target + Vector3.new(0, 14, 0), target and "X  " .. math.floor((target - root.Position).Magnitude))
+
+	if map.Visible then
+		cross.Visible = target ~= nil
+		if target then
+			cross.Position = toMap(target.X, target.Z)
+		end
+		me.Position = toMap(root.Position.X, root.Position.Z)
+		me.Rotation = math.deg(math.atan2(root.CFrame.LookVector.X, -root.CFrame.LookVector.Z))
+		for m, d in shipDots do
+			if not m.Parent then
+				d:Destroy()
+				shipDots[m] = nil
+			end
+		end
+		for _, m in workspace.Ships:GetChildren() do
+			if m.PrimaryPart then
+				local f = Characters.FactionById[m:GetAttribute("Faction") or ""]
+				shipDots[m] = shipDots[m] or dot(12, if f then f.color else Color3.fromRGB(40, 160, 140), 4)
+				shipDots[m].Position = toMap(m.PrimaryPart.Position.X, m.PrimaryPart.Position.Z)
+			end
+		end
+	end
+
+	if shop.Visible then
+		for key, b in buyButtons do
+			local up = Config.Upgrades[key]
+			local level = voyage and voyage:GetAttribute(key) or 0
+			b.Text = if level >= up.max then "Maxed" else "Lv " .. level + 1 .. ": " .. up.cost * (level + 1) .. "g"
+		end
+	end
+
+	local st = player:GetAttribute("Station")
+	leave.Visible = st ~= nil
+	station.Text = if st == "Helm" then "A / D steer    W / S raise or lower sail" elseif st == "Cannon" then "Aim with the camera, click to fire" else ""
+end
+
+return Hud
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="39">
+          <Properties>
+            <string name="Name">Main</string>
+            <string name="Source"><![CDATA[local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
+
+local Config = require(RS.Shared.Config)
+local ShipMath = require(RS.Shared.ShipMath)
+local Effects = require(script.Parent.Effects)
+local Menu = require(script.Parent.Menu)
+local Hud = require(script.Parent.Hud)
+local Remotes = RS.Remotes
+local player = Players.LocalPlayer
+
+local function rootPart(): BasePart?
+	local c = player.Character
+	return c and c:FindFirstChild("HumanoidRootPart") :: BasePart?
+end
+
+-- aiming ---------------------------------------------------------------------------
+local function aimDirection(from: Vector3): Vector3
+	local cam = workspace.CurrentCamera
+	local ray
+	if UserInputService.MouseEnabled then
+		local m = UserInputService:GetMouseLocation()
+		ray = cam:ViewportPointToRay(m.X, m.Y)
+	else
+		ray = Ray.new(cam.CFrame.Position, cam.CFrame.LookVector)
+	end
+	local params = RaycastParams.new()
+	params.FilterDescendantsInstances = { player.Character :: any, workspace:FindFirstChild("Effects") :: any }
+	params.IgnoreWater = false
+	local hit = workspace:Raycast(ray.Origin, ray.Direction * 600, params)
+	local point = if hit then hit.Position else ray.Origin + ray.Direction * 600
+	local d = point - from
+	return if d.Magnitude > 1 then d.Unit else cam.CFrame.LookVector
+end
+
+local function cannonAim()
+	local ship = workspace.Ships:FindFirstChild(player:GetAttribute("StationShip") or "")
+	local gun = ship and ship:FindFirstChild("Cannon" .. (player:GetAttribute("StationIndex") or 0))
+	if not gun then
+		return nil
+	end
+	local deck = ship.PrimaryPart
+	local side = if deck.CFrame:PointToObjectSpace(gun.Position).X > 0 then 1 else -1
+	local look = workspace.CurrentCamera.CFrame.LookVector + Vector3.new(0, 0.2, 0)
+	return ShipMath.clampAim(deck.CFrame, side, look), gun, deck
+end
+
+local function act(slot)
+	local root = rootPart()
+	if not root or Menu.open then
+		return
+	end
+	local st = player:GetAttribute("Station")
+	if st == "Cannon" then
+		if slot == 0 then
+			local dir = cannonAim()
+			if dir then
+				Remotes.FireCannon:FireServer(dir)
+			end
+		end
+	elseif not st then
+		local dir = aimDirection(root.Position)
+		if slot == 0 or (player:GetAttribute("Ready" .. slot) or 0) <= workspace:GetServerTimeNow() then
+			local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
+			if hum and hum.FloorMaterial ~= Enum.Material.Air then -- turn to face the attack
+				local flat = Vector3.new(dir.X, 0, dir.Z)
+				if flat.Magnitude > 0.1 then
+					root.CFrame = CFrame.lookAlong(root.Position, flat)
+				end
+			end
+			Remotes.UseAbility:FireServer(slot, dir)
+		end
+	end
+end
+Hud.onAbility = act
+Hud.onSwitch = Menu.show
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or Menu.open then
+		return
+	end
+	local k = input.KeyCode
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or k == Enum.KeyCode.ButtonR2 then
+		act(0)
+	elseif k == Enum.KeyCode.Q or k == Enum.KeyCode.ButtonL1 then
+		act(1)
+	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonR1 then
+		act(2)
+	elseif k == Enum.KeyCode.G or k == Enum.KeyCode.ButtonB then
+		if player:GetAttribute("Station") then
+			Remotes.LeaveStation:FireServer()
+		else
+			Remotes.Drop:FireServer()
+		end
+	elseif k == Enum.KeyCode.X then
+		Remotes.LeaveStation:FireServer()
+	elseif k == Enum.KeyCode.M or k == Enum.KeyCode.DPadUp then
+		Hud.toggleMap()
+	end
+end)
+UserInputService.JumpRequest:Connect(function()
+	if player:GetAttribute("Station") then
+		Remotes.LeaveStation:FireServer()
+	end
+end)
+ProximityPromptService.PromptTriggered:Connect(function(prompt)
+	if prompt.Name == "Shipwright" then
+		Hud.openShop()
+	end
+end)
+
+-- knockback and dashes: we own our character's physics, so the push happens here -------
+Remotes.Impulse.OnClientEvent:Connect(function(velocity: Vector3)
+	local root = rootPart()
+	if not root then
+		return
+	end
+	local flat = Vector3.new(velocity.X, 0, velocity.Z)
+	root.AssemblyLinearVelocity = velocity
+	local stop = os.clock() + 0.22
+	while os.clock() < stop and root.Parent do
+		root.AssemblyLinearVelocity = flat + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+		RunService.Heartbeat:Wait()
+	end
+end)
+
+-- helm input: same movement keys, stick or thumbstick as walking -------------------------
+local controls: any
+task.spawn(function()
+	local ok, result = pcall(function()
+		return (require :: any)(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule")):GetControls()
+	end)
+	controls = ok and result or nil
+end)
+local function moveInput(): (number, number)
+	if controls then
+		local m = controls:GetMoveVector()
+		return m.X, -m.Z
+	end
+	local function down(k)
+		return if UserInputService:IsKeyDown(k) then 1 else 0
+	end
+	return down(Enum.KeyCode.D) - down(Enum.KeyCode.A), down(Enum.KeyCode.W) - down(Enum.KeyCode.S)
+end
+
+local lastSent, lastSteer, lastThrottle = 0, 0, 0
+RunService.RenderStepped:Connect(function()
+	local cam = workspace.CurrentCamera
+	if Menu.open and not player.Character then
+		local a = os.clock() * 0.05
+		cam.CameraType = Enum.CameraType.Scriptable
+		cam.CFrame = CFrame.lookAt(Vector3.new(math.sin(a) * 210, 70, math.cos(a) * 210), Vector3.new(0, 18, 0))
+	elseif cam.CameraType == Enum.CameraType.Scriptable then
+		cam.CameraType = Enum.CameraType.Custom
+	end
+	Hud.setVisible(not Menu.open and player.Character ~= nil)
+	Hud.update()
+
+	local st = player:GetAttribute("Station")
+	player.CameraMaxZoomDistance = if st == "Helm" then 90 else 45
+	if st == "Helm" then
+		local steer, throttle = moveInput()
+		local now = os.clock()
+		if (steer ~= lastSteer or throttle ~= lastThrottle) and now - lastSent > 0.05 then
+			lastSent, lastSteer, lastThrottle = now, steer, throttle
+			Remotes.Helm:FireServer(steer, throttle)
+		end
+	else
+		lastSteer, lastThrottle = 0, 0
+	end
+	if st == "Cannon" then
+		local dir, gun, deck = cannonAim()
+		if dir then
+			Effects.arc(gun.Position + dir * 4.5, dir * Config.Ship.CANNON_SPEED + deck.AssemblyLinearVelocity, Config.Ship.CANNON_GRAVITY)
+		end
+	else
+		Effects.arc()
+	end
+end)
+
+if not workspace:GetAttribute("Ready") then
+	workspace:GetAttributeChangedSignal("Ready"):Wait()
+end
+Menu.show()
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="40">
+          <Properties>
+            <string name="Name">Menu</string>
+            <string name="Source"><![CDATA[-- Character select: four crews across the left, the chosen sailor on the right.
+local RS = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Characters = require(RS.Shared.Characters)
+local Costume = require(RS.Shared.Costume)
+local UI = require(script.Parent.UI)
+
+local Menu = { open = false }
+local player = Players.LocalPlayer
+local gui = UI.new("ScreenGui", { Name = "Menu", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 10, Enabled = false }, player:WaitForChild("PlayerGui"))
+local cards = {}
+local selected = Characters.List[1].id
+local U = UDim2.fromScale
+
+local function viewport(id, props, parent, distance)
+	local vp = UI.new("ViewportFrame", props, parent)
+	vp.Ambient = Color3.fromRGB(170, 160, 180)
+	vp.LightColor = Color3.fromRGB(255, 240, 220)
+	vp.LightDirection = Vector3.new(-1, -1.2, 1)
+	local model = Costume.dummy(id)
+	model.Parent = vp
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.CFrame = CFrame.lookAt(Vector3.new(3.4, 4.4, -distance), Vector3.new(0, if distance > 10 then 3.2 else 4.2, 0))
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	return vp, model
+end
+
+UI.frame({ Size = U(1, 1), BackgroundColor3 = UI.ink, BackgroundTransparency = 0.25 }, gui)
+UI.text("WAKEBREAKERS", 54, { Size = U(0.6, 0.08), Position = U(0.03, 0.035), Font = UI.title, TextXAlignment = Enum.TextXAlignment.Left }, gui)
+UI.text("Pick a crew. Find the X. Get the chest home before someone else does.", 18, { Size = U(0.6, 0.035), Position = U(0.03, 0.115), TextColor3 = UI.dim, TextXAlignment = Enum.TextXAlignment.Left }, gui)
+
+local detail = UI.frame({ Size = U(0.3, 0.88), Position = U(0.675, 0.06) }, gui)
+UI.round(detail, 16, UI.line)
+local bigView: any, bigModel: any = nil, nil
+local nameText = UI.text("", 34, { Size = U(0.9, 0.07), Position = U(0.05, 0.42), Font = UI.title }, detail)
+local titleText = UI.text("", 18, { Size = U(0.9, 0.04), Position = U(0.05, 0.49), TextColor3 = UI.gold }, detail)
+local statText = UI.text("", 16, { Size = U(0.9, 0.035), Position = U(0.05, 0.535), TextColor3 = UI.dim }, detail)
+local abilityText = {}
+for i = 1, 2 do
+	local box = UI.frame({ Size = U(0.9, 0.13), Position = U(0.05, 0.585 + (i - 1) * 0.14), BackgroundColor3 = UI.ink }, detail)
+	UI.round(box, 10)
+	abilityText[i] = {
+		UI.text("", 19, { Size = U(0.92, 0.36), Position = U(0.04, 0.08), Font = UI.title, TextXAlignment = Enum.TextXAlignment.Left }, box),
+		UI.text("", 15, { Size = U(0.92, 0.46), Position = U(0.04, 0.46), TextColor3 = UI.dim, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top }, box),
+	}
+end
+local go = UI.button("Set sail", 26, { Size = U(0.9, 0.085), Position = U(0.05, 0.875) }, detail)
+local errorText = UI.text("", 15, { Size = U(0.9, 0.03), Position = U(0.05, 0.962), TextColor3 = UI.gold }, detail)
+
+local function refresh()
+	local def = Characters.ById[selected]
+	nameText.Text = def.name
+	titleText.Text = def.title .. "  /  " .. Characters.FactionById[def.faction].name
+	statText.Text = def.health .. " health   " .. def.speed .. " speed   " .. def.basic.damage .. " attack"
+	for i, key in { "Q", "R" } do
+		local ab = def.abilities[i]
+		abilityText[i][1].Text = key .. "  " .. ab.name .. "  (" .. ab.cd .. "s)"
+		abilityText[i][1].TextColor3 = def.color
+		abilityText[i][2].Text = ab.desc
+	end
+	if bigView then
+		bigView:Destroy()
+	end
+	bigView, bigModel = viewport(selected, { Size = U(1, 0.42), BackgroundTransparency = 1 }, detail, 15)
+	local taken = {}
+	for _, p in Players:GetPlayers() do
+		if p ~= player then
+			taken[p:GetAttribute("Character") or ""] = p.DisplayName
+		end
+	end
+	for id, c in cards do
+		c.stroke.Color = if id == selected then UI.gold else UI.line
+		c.label.Text = if taken[id] then "Taken" else Characters.ById[id].name
+		c.view.ImageTransparency = if taken[id] then 0.65 else 0
+	end
+end
+
+for i, f in Characters.Factions do
+	local col = UI.frame({ Size = U(0.15, 0.77), Position = U(0.03 + (i - 1) * 0.16, 0.17), BackgroundTransparency = 0.1 }, gui)
+	UI.round(col, 14)
+	local band = UI.frame({ Size = UDim2.new(1, 0, 0, 6), BackgroundColor3 = f.color }, col)
+	UI.round(band, 14)
+	UI.text(f.name, 21, { Size = U(0.9, 0.055), Position = U(0.05, 0.02), Font = UI.title, TextColor3 = f.color }, col)
+	UI.text(f.tag, 14, { Size = U(0.9, 0.03), Position = U(0.05, 0.075), TextColor3 = UI.dim }, col)
+	local n = 0
+	for _, def in Characters.List do
+		if def.faction == f.id then
+			local b = UI.new("TextButton", { Text = "", Size = U(0.88, 0.205), Position = U(0.06, 0.118 + n * 0.22), BackgroundColor3 = UI.ink, AutoButtonColor = true }, col)
+			local stroke = UI.round(b, 10, UI.line)
+			local vp = viewport(def.id, { Size = U(1, 0.78), BackgroundTransparency = 1 }, b, 9)
+			local label = UI.text(def.name, 16, { Size = U(0.94, 0.2), Position = U(0.03, 0.78), Font = UI.title }, b)
+			cards[def.id] = { stroke = stroke, label = label, view = vp }
+			b.Activated:Connect(function()
+				selected = def.id
+				errorText.Text = ""
+				refresh()
+			end)
+			n += 1
+		end
+	end
+end
+
+function Menu.show()
+	Menu.open = true
+	gui.Enabled = true
+	refresh()
+end
+
+go.Activated:Connect(function()
+	go.Text = "Boarding..."
+	local ok, success, why = pcall(function()
+		return RS.Remotes.ChooseCharacter:InvokeServer(selected)
+	end)
+	go.Text = "Set sail"
+	if ok and success then
+		Menu.open = false
+		gui.Enabled = false
+	else
+		errorText.Text = if ok then why or "" else "Could not reach the server"
+		refresh()
+	end
+end)
+
+UI.new("TextButton", { Text = "X", Font = UI.title, TextSize = 22, TextColor3 = UI.paper, BackgroundColor3 = UI.ink, Size = UDim2.fromOffset(38, 38), Position = UDim2.new(1, -44, 0, 6) }, detail).Activated:Connect(function()
+	if player.Character then
+		Menu.open = false
+		gui.Enabled = false
+	end
+end)
+
+RunService.RenderStepped:Connect(function(dt)
+	if Menu.open and bigModel then
+		bigModel:PivotTo(bigModel:GetPivot() * CFrame.Angles(0, dt * 0.6, 0))
+	end
+end)
+
+return Menu
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="41">
+          <Properties>
+            <string name="Name">UI</string>
+            <string name="Source"><![CDATA[-- Small helpers so the screens read as layout, not boilerplate.
+local UI = {}
+local rgb = Color3.fromRGB
+UI.ink = rgb(16, 30, 42)
+UI.panel = rgb(24, 46, 60)
+UI.line = rgb(70, 112, 122)
+UI.paper = rgb(248, 236, 208)
+UI.dim = rgb(164, 186, 188)
+UI.coral = rgb(244, 106, 78)
+UI.gold = rgb(250, 200, 92)
+UI.sea = rgb(74, 206, 196)
+UI.title = Enum.Font.FredokaOne
+UI.body = Enum.Font.GothamMedium
+
+function UI.new(class: string, props, parent: Instance?): any
+	local o = Instance.new(class) :: any
+	if o:IsA("GuiObject") then
+		o.BorderSizePixel = 0
+	end
+	for k, val in props do
+		o[k] = val
+	end
+	o.Parent = parent
+	return o
+end
+
+function UI.frame(props, parent)
+	props.BackgroundColor3 = props.BackgroundColor3 or UI.panel
+	return UI.new("Frame", props, parent)
+end
+
+function UI.round(o, px, stroke: Color3?)
+	UI.new("UICorner", { CornerRadius = UDim.new(0, px) }, o)
+	if stroke then
+		return UI.new("UIStroke", { Color = stroke, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, o)
+	end
+	return nil
+end
+
+function UI.text(text, size, props, parent)
+	props.Text = text
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or UI.body
+	props.TextColor3 = props.TextColor3 or UI.paper
+	props.TextScaled = true
+	props.TextWrapped = true
+	local l = UI.new(props.Class or "TextLabel", (function()
+		props.Class = nil
+		return props
+	end)(), parent)
+	UI.new("UITextSizeConstraint", { MaxTextSize = size, MinTextSize = 8 }, l)
+	return l
+end
+
+function UI.button(text, size, props, parent)
+	props.Class = "TextButton"
+	props.BackgroundTransparency = 0
+	props.BackgroundColor3 = props.BackgroundColor3 or UI.coral
+	props.Font = props.Font or UI.title
+	props.AutoButtonColor = true
+	local b = UI.text(text, size, props, parent)
+	UI.round(b, 10)
+	return b
+end
+
+return UI
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="42">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="FallenPartsDestroyHeight">-300</float>
+      <float name="Gravity">120</float>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+    <Item class="Terrain" referent="43">
+      <Properties>
+        <string name="Name">Terrain</string>
+        <Color3 name="WaterColor">
+          <R>0.06</R>
+          <G>0.42</G>
+          <B>0.5</B>
+        </Color3>
+        <float name="WaterReflectance">0.35</float>
+        <float name="WaterTransparency">0.55</float>
+        <float name="WaterWaveSize">0.35</float>
+        <float name="WaterWaveSpeed">14</float>
+      </Properties>
+    </Item>
+  </Item>
+</roblox>

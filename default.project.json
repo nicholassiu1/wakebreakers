@@ -1,0 +1,45 @@
+{
+  "name": "Wakebreakers",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": { "StreamingEnabled": false, "FallenPartsDestroyHeight": -300, "Gravity": 120 },
+      "Terrain": {
+        "$className": "Terrain",
+        "$properties": { "WaterColor": [0.06, 0.42, 0.5], "WaterReflectance": 0.35, "WaterTransparency": 0.55, "WaterWaveSize": 0.35, "WaterWaveSpeed": 14 }
+      }
+    },
+    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false } },
+    "Lighting": {
+      "$className": "Lighting",
+      "$properties": { "ClockTime": 16.6, "Brightness": 2.6, "GlobalShadows": true, "Ambient": [0.36, 0.34, 0.42], "OutdoorAmbient": [0.5, 0.47, 0.55], "GeographicLatitude": 24 },
+      "Atmosphere": { "$className": "Atmosphere", "$properties": { "Density": 0.27, "Offset": 0.2, "Color": [0.98, 0.83, 0.7], "Decay": [0.42, 0.5, 0.62], "Glare": 0.3, "Haze": 1.4 } },
+      "Bloom": { "$className": "BloomEffect", "$properties": { "Intensity": 0.35, "Size": 22, "Threshold": 1.6 } },
+      "Grade": { "$className": "ColorCorrectionEffect", "$properties": { "Saturation": 0.16, "Contrast": 0.08 } }
+    },
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": { "$path": "src/shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "ChooseCharacter": { "$className": "RemoteFunction" },
+        "UseAbility": { "$className": "RemoteEvent" },
+        "Drop": { "$className": "RemoteEvent" },
+        "LeaveStation": { "$className": "RemoteEvent" },
+        "Helm": { "$className": "RemoteEvent" },
+        "FireCannon": { "$className": "RemoteEvent" },
+        "Buy": { "$className": "RemoteEvent" },
+        "Recall": { "$className": "RemoteEvent" },
+        "Effect": { "$className": "RemoteEvent" },
+        "Notify": { "$className": "RemoteEvent" },
+        "Impulse": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": { "$className": "ServerScriptService", "Server": { "$path": "src/server" } },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "Client": { "$path": "src/client" } }
+    }
+  }
+}
