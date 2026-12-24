@@ -332,6 +332,61 @@ if process.args[1] ~= "export" then
 	Remotes.Buy.OnServerEvent:Fire(me, "Hull")
 	check("upgrade bought", Ships.upgrades.Rustwake.Hull == 1 and me.leaderstats.Gold.Value == 750)
 
+	-- crews, not factions, decide friend or foe
+	local arena = V3.new(-500, 10, -80) -- open water, outside the harbour truce
+	local extras = {}
+	local function recruit(name, id, crew, offset)
+		local p = rb.Instance.new("Player")
+		p.Name, p.DisplayName, p.UserId, p.Parent = name, name, 100 + #extras, players
+		p:SetAttribute("Character", id)
+		p:SetAttribute("Faction", Characters.ById[id].faction)
+		p:SetAttribute("Crew", crew)
+		p:LoadCharacterWithHumanoidDescriptionAsync()
+		p.Character:PivotTo(CF.new(arena + offset))
+		table.insert(roster, p)
+		table.insert(extras, p)
+		return p
+	end
+	local function reset()
+		for _, p in extras do p.Character.Humanoid.MaxHealth, p.Character.Humanoid.Health = 100, 50 end
+	end
+	local function hp(p) return p.Character.Humanoid.Health end
+	local redIsao = recruit("RedIsao", "Isao", "Red", V3.new(0, 0, 0))
+	local redNils = recruit("RedNils", "Nils", "Red", V3.new(1, 0, -4))
+	local blueIsao = recruit("BlueIsao", "Isao", "Blue", V3.new(-1, 0, -4))
+	local blueJuno = recruit("BlueJuno", "Juno", "Blue", V3.new(0, 0, -5))
+	reset()
+	Combat.use(redIsao, 0, V3.new(0, 0, -1))
+	check("same faction, other crew: slash hurts", hp(blueIsao) < 50)
+	check("other faction, same crew: slash spares", hp(redNils) == 50)
+	reset()
+	Combat.use(blueJuno, 2, V3.new(0, 0, 1))
+	check("nova hurts both rival factions", hp(redIsao) < 50 and hp(redNils) < 50)
+	check("nova spares a mixed-faction crewmate", hp(blueIsao) == 50)
+	reset()
+	Combat.shoot({ crew = "Blue", player = blueJuno, model = blueJuno.Character }, arena, V3.new(0, 0, -1), { damage = 10, blast = 12, life = 0.1 }, nil)
+	advance(0.3)
+	check("shot hurts rivals only", hp(redIsao) == 40 and hp(redNils) == 40 and hp(blueIsao) == 50)
+	reset()
+	Combat.use(redNils, 1, V3.new(0, 0, -1))
+	check("healing reaches a mixed-faction crewmate", hp(redIsao) == 70)
+	check("healing skips a same-faction rival", hp(blueJuno) == 50)
+	local paint = { faction = "Rustwake", name = "Twin", hull = rb.Color3.new(), sail = rb.Color3.new(), trim = rb.Color3.new(), glow = rb.Color3.new() }
+	local redShip = Ships.spawn("Red", paint, { x = -500, z = 100, heading = 0 })
+	local blueShip = Ships.spawn("Blue", paint, { x = -400, z = 100, heading = 0 })
+	check("same-faction ships belong to their own crews", Ships.of("Red") == redShip and Ships.of("Blue") == blueShip)
+	for _, target in { redShip, blueShip } do
+		Combat.shoot({ crew = "Red", player = redIsao, model = redIsao.Character }, target.root.Position, V3.new(0, 0, -1), { hull = 30, life = 0.1 }, nil)
+	end
+	advance(0.3)
+	check("shot leaks the rival ship only", Ships.leakCount(redShip) == 0 and Ships.leakCount(blueShip) == 1)
+	check("a taken character is still refused", choose(me, "Isao") == false)
+	check("choosing a character still joins the faction crew", me:GetAttribute("Crew") == me:GetAttribute("Faction"))
+	for _, p in extras do
+		table.remove(roster, table.find(roster, p))
+		p.Character:Destroy()
+	end
+
 	-- the ghost ship arrives and roams without errors
 	me.Character.Humanoid.Health = 1e6
 	advance(90)
@@ -366,6 +421,11 @@ if process.args[1] ~= "export" then
 	Hud.toggleMap()
 	Hud.openShop()
 	Hud.update()
+	local home = me:GetAttribute("Crew")
+	me:SetAttribute("Crew", "Blue")
+	check("HUD follows the crew's ship, not the faction's", Hud.myShip() == blueShip.model)
+	Hud.update()
+	me:SetAttribute("Crew", home)
 	me:SetAttribute("Station", "Helm")
 	me.Character:SetAttribute("Carrying", true)
 	Hud.update()
@@ -404,7 +464,7 @@ else
 	for _, c in Characters.List do table.insert(out.cast, { id = c.name, parts = dump(Costume.dummy(c.id)) }) end
 	out.wraith = dump((mod("Enemies").model()))
 	out.map = dump(workspace.Map)
-	for _, f in Characters.Factions do Ships.spawnFor(f.id).sail = 1 end
+	for _, f in Characters.Factions do Ships.spawnFor(f.id, f.id).sail = 1 end
 	advance(0.5)
 	out.ships = dump(workspace.Ships)
 	fs.writeFile(process.args[2], net.encode("json", out))

@@ -166,7 +166,7 @@ local markTarget, markShip, markHome = marker("", UI.gold), marker("", UI.sea), 
 
 function Hud.myShip()
 	for _, m in workspace.Ships:GetChildren() do
-		if m:GetAttribute("Faction") == player:GetAttribute("Faction") and m.PrimaryPart then
+		if m:GetAttribute("Crew") == player:GetAttribute("Crew") and m.PrimaryPart then
 			return m
 		end
 	end
@@ -217,7 +217,7 @@ function Hud.update()
 	local shipPos = ship and ship.PrimaryPart.Position
 	markShip(if shipPos and (shipPos - root.Position).Magnitude > 60 then shipPos + Vector3.new(0, 48, 0) else nil, "Your ship")
 
-	local voyage = RS.Voyages:FindFirstChild(def.faction)
+	local voyage = RS.Voyages:FindFirstChild(player:GetAttribute("Crew") or "")
 	local target = voyage and voyage:GetAttribute("Target")
 	local home = root.Position.Magnitude
 	markHome(if home > 250 then Vector3.new(0, 60, 0) else nil, "Lanternfall  " .. math.floor(home))

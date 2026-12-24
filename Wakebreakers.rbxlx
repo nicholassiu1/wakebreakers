@@ -949,9 +949,10 @@ enemies.Parent = workspace
 Combat.enemies = enemies
 
 -- helpers ----------------------------------------------------------------------
-local function factionOf(model)
+-- Friend or foe is decided by crew, never by faction: a crew can mix factions.
+local function crewOf(model)
 	local p = Players:GetPlayerFromCharacter(model)
-	return if p then p:GetAttribute("Faction") else "Drowned", p
+	return if p then p:GetAttribute("Crew") else "Drowned"
 end
 
 local function push(tbl, model, mult, duration)
@@ -1007,12 +1008,12 @@ local function shove(model, root, velocity)
 	end
 end
 
--- Everyone alive who is not on `faction`, within radius of a point.
-local function foes(faction, pos, radius)
+-- Everyone alive who is not in `crew`, within radius of a point.
+local function foes(crew, pos, radius)
 	local out = {}
 	local function try(model)
 		local hum, root = Util.living(model)
-		if hum and factionOf(model) ~= faction and (root.Position - pos).Magnitude <= radius then
+		if hum and crewOf(model) ~= crew and (root.Position - pos).Magnitude <= radius then
 			table.insert(out, { model = model, hum = hum, root = root })
 		end
 	end
@@ -1025,18 +1026,18 @@ local function foes(faction, pos, radius)
 	return out
 end
 
-local function allies(faction, pos, radius)
+local function allies(crew, pos, radius)
 	local out = {}
 	for _, p in Players:GetPlayers() do
 		local hum, root = Util.living(p.Character)
-		if hum and p:GetAttribute("Faction") == faction and (root.Position - pos).Magnitude <= radius then
+		if hum and p:GetAttribute("Crew") == crew and (root.Position - pos).Magnitude <= radius then
 			table.insert(out, { model = p.Character, hum = hum, root = root })
 		end
 	end
 	return out
 end
 
--- src: { faction, player?, model? }   fx: ability fields (damage, knock, pull, stun, slow)
+-- src: { crew, player?, model? }   fx: ability fields (damage, knock, pull, stun, slow)
 function Combat.hit(src, target, fx, from)
 	local victim = Players:GetPlayerFromCharacter(target.model)
 	if victim and src.player then
@@ -1088,7 +1089,7 @@ function Combat.shoot(src, origin, velocity, fx, color, ownShip)
 		table.insert(skip, src.model)
 	end
 	for _, p in Players:GetPlayers() do -- shots pass through crewmates
-		if p.Character and p:GetAttribute("Faction") == src.faction then
+		if p.Character and p:GetAttribute("Crew") == src.crew then
 			table.insert(skip, p.Character)
 		end
 	end
@@ -1104,11 +1105,11 @@ end
 local function explode(shot, pos, hitPart, isWater)
 	local fx = shot.fx
 	Combat.effect("impact", { id = shot.id, pos = pos, radius = fx.blast or 3, color = shot.color, water = isWater })
-	for _, t in foes(shot.src.faction, pos, (fx.blast or 3) + 1.5) do
+	for _, t in foes(shot.src.crew, pos, (fx.blast or 3) + 1.5) do
 		Combat.hit(shot.src, t, fx, pos)
 	end
 	local ship = Ships.fromPart(hitPart)
-	if ship and ship.team ~= shot.src.faction and fx.hull then
+	if ship and ship.crew ~= shot.src.crew and fx.hull then
 		Ships.damage(ship, fx.hull)
 	end
 end
@@ -1138,7 +1139,7 @@ local kinds = {}
 function kinds.slash(ctx, ab)
 	Combat.effect("slash", { model = ctx.model, dir = ctx.flat, range = ab.range, angle = ab.angle, color = ctx.color })
 	local cosHalf = math.cos(math.rad(ab.angle / 2))
-	for _, t in foes(ctx.src.faction, ctx.root.Position, ab.range) do
+	for _, t in foes(ctx.src.crew, ctx.root.Position, ab.range) do
 		local d = t.root.Position - ctx.root.Position
 		local flat = Vector3.new(d.X, 0, d.Z)
 		if flat.Magnitude < 3 or flat.Unit:Dot(ctx.flat) >= cosHalf then
@@ -1155,13 +1156,13 @@ function kinds.projectile(ctx, ab)
 		if ab.gravity then
 			d = (d + Vector3.new(0, 0.18, 0)).Unit
 		end
-		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.faction))
+		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.crew))
 	end
 end
 
 function kinds.nova(ctx, ab)
 	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
-	for _, t in foes(ctx.src.faction, ctx.root.Position, ab.radius) do
+	for _, t in foes(ctx.src.crew, ctx.root.Position, ab.radius) do
 		if Combat.hit(ctx.src, t, ab, ctx.root.Position) and ab.leech then
 			ctx.hum.Health = math.min(ctx.hum.MaxHealth, ctx.hum.Health + ab.leech)
 		end
@@ -1177,7 +1178,7 @@ function kinds.dash(ctx, ab)
 			if not ctx.root.Parent then
 				return
 			end
-			for _, t in foes(ctx.src.faction, ctx.root.Position, ab.radius) do
+			for _, t in foes(ctx.src.crew, ctx.root.Position, ab.radius) do
 				if not done[t.model] then
 					done[t.model] = true
 					Combat.hit(ctx.src, t, ab, ctx.root.Position)
@@ -1197,7 +1198,7 @@ function kinds.blink(ctx, ab)
 	Combat.effect("nova", { pos = from, radius = 5, color = ctx.color })
 	ctx.model:PivotTo(CFrame.lookAlong(from + ctx.flat * dist + Vector3.new(0, 1, 0), ctx.flat))
 	Combat.effect("nova", { pos = from + ctx.flat * dist, radius = ab.radius, color = ctx.color })
-	for _, t in foes(ctx.src.faction, from + ctx.flat * dist, ab.radius) do
+	for _, t in foes(ctx.src.crew, from + ctx.flat * dist, ab.radius) do
 		Combat.hit(ctx.src, t, ab, from)
 	end
 end
@@ -1224,7 +1225,7 @@ function kinds.zone(ctx, ab)
 end
 
 function kinds.buff(ctx, ab)
-	local group = if ab.radius then allies(ctx.src.faction, ctx.root.Position, ab.radius) else { ctx }
+	local group = if ab.radius then allies(ctx.src.crew, ctx.root.Position, ab.radius) else { ctx }
 	for _, a in group do
 		push(speeds, a.model, ab.speed or 1, ab.duration)
 		push(armors, a.model, ab.armor or 1, ab.duration)
@@ -1245,7 +1246,7 @@ end
 
 function kinds.repair(ctx, ab)
 	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
-	for _, a in allies(ctx.src.faction, ctx.root.Position, ab.radius) do
+	for _, a in allies(ctx.src.crew, ctx.root.Position, ab.radius) do
 		a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + ab.heal)
 	end
 	local ship = Ships.at(ctx.root.Position)
@@ -1281,7 +1282,7 @@ function Combat.use(player, slot, rawDir)
 	flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
 	local ctx = {
 		player = player, model = model, hum = hum, root = root, dir = dir, flat = flat, color = def.color,
-		src = { faction = def.faction, player = player, model = model },
+		src = { crew = player:GetAttribute("Crew"), player = player, model = model },
 	}
 	Combat.effect("swing", { model = model, heavy = slot > 0 })
 	if slot == 0 then
@@ -1307,11 +1308,11 @@ function Combat.step(dt)
 			if z.ship and z.ship.root.Parent then
 				z.pos = z.ship.root.CFrame:PointToWorldSpace(z.offset)
 			end
-			for _, t in foes(z.src.faction, z.pos, z.ab.radius) do
+			for _, t in foes(z.src.crew, z.pos, z.ab.radius) do
 				Combat.hit(z.src, t, { damage = z.ab.damage, slow = z.ab.slow }, z.pos)
 			end
 			if z.ab.heal then
-				for _, a in allies(z.src.faction, z.pos, z.ab.radius) do
+				for _, a in allies(z.src.crew, z.pos, z.ab.radius) do
 					a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + z.ab.heal)
 				end
 			end
@@ -1563,7 +1564,7 @@ function Enemies.think()
 			if bestD < cfg.reach and now > e.nextHit and not stunned then
 				e.nextHit = now + cfg.cooldown
 				Combat.effect("slash", { model = e.model, dir = e.root.CFrame.LookVector, range = cfg.reach, angle = 90, color = rgb(110, 255, 214) })
-				Combat.hit({ faction = "Drowned" }, best, { damage = cfg.damage }, e.root.Position)
+				Combat.hit({ crew = "Drowned" }, best, { damage = cfg.damage }, e.root.Position)
 			end
 		elseif (e.root.Position - e.home).Magnitude > 8 then
 			e.hum:MoveTo(e.home)
@@ -1692,11 +1693,11 @@ end
 -- wiring between modules -----------------------------------------------------------
 Ships.onCannon = function(ship, origin, dir, player)
 	local c = Config.Ship
-	local up = Ships.upgrades[ship.team]
+	local up = Ships.upgrades[ship.crew]
 	local boost = 1 + 0.2 * (if up then up.Cannons else 0)
 	Combat.effect("muzzle", { pos = origin, dir = dir })
 	Combat.shoot(
-		{ faction = ship.team, player = player, model = player and player.Character },
+		{ crew = ship.crew, player = player, model = player and player.Character },
 		origin,
 		dir * c.CANNON_SPEED + ship.root.AssemblyLinearVelocity,
 		{ damage = c.CANNON_SPLASH, hull = c.CANNON_DAMAGE * boost, blast = c.CANNON_BLAST, gravity = c.CANNON_GRAVITY, knock = 45, size = 1.5, life = 6 },
@@ -1705,9 +1706,9 @@ Ships.onCannon = function(ship, origin, dir, player)
 	)
 end
 
-local function factionActive(id)
+local function crewActive(id)
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Faction") == id then
+		if p:GetAttribute("Crew") == id then
 			return true
 		end
 	end
@@ -1716,7 +1717,7 @@ end
 
 Ships.onSunk = function(ship)
 	task.delay(5, Treasure.rescueFrom, ship)
-	if ship.team == "Unlit" then
+	if ship.crew == "Unlit" then
 		local p = Vector3.new(ship.state.x, 0, ship.state.z)
 		task.delay(7, function()
 			for i = 1, 2 do
@@ -1726,10 +1727,10 @@ Ships.onSunk = function(ship)
 		Remotes.Notify:FireAllClients("The Unlit has gone under. Its chests are floating free!")
 		return
 	end
-	Treasure.tell(ship.team, "Your ship is lost! A new one will be ready at your pier.")
+	Treasure.tell(ship.crew, "Your ship is lost! A new one will be ready at your pier.")
 	task.delay(Config.Ship.RESPAWN, function()
-		if factionActive(ship.team) and not Ships.of(ship.team) then
-			Ships.spawnFor(ship.team)
+		if crewActive(ship.crew) and not Ships.of(ship.crew) then
+			Ships.spawnFor(ship.crew, ship.faction)
 		end
 	end)
 end
@@ -1740,9 +1741,9 @@ end
 
 Treasure.onSold = function(player, value, name)
 	-- the whole crew gets paid in full, so nobody fights over who carries the chest
-	local id = player:GetAttribute("Faction")
+	local id = player:GetAttribute("Crew")
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Faction") == id then
+		if p:GetAttribute("Crew") == id then
 			Data.add(p, value)
 		end
 	end
@@ -1792,11 +1793,12 @@ local function spawnPlayer(player, onShip)
 	model:SetAttribute("BaseSpeed", def.speed)
 	Combat.refreshSpeed(model)
 
-	local ship = Ships.of(def.faction)
+	local crew = player:GetAttribute("Crew")
+	local ship = Ships.of(crew)
 	if onShip and ship then
 		model:PivotTo(ship.root.CFrame * CFrame.new(math.random(-3, 3), 4, 2))
 	else
-		model:PivotTo(World.spawns[def.faction])
+		model:PivotTo(World.spawns[crew])
 	end
 	hum.Died:Once(function()
 		Ships.leaveStation(player)
@@ -1832,12 +1834,14 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	Treasure.drop(player)
 	player:SetAttribute("Character", id)
 	player:SetAttribute("Faction", def.faction)
+	player:SetAttribute("Crew", def.faction) -- one crew per faction in this mode
 	Combat.forget(player) -- a new character starts with fresh cooldowns
 	player:SetAttribute("Ready1", nil)
 	player:SetAttribute("Ready2", nil)
 	player.Team = Teams:FindFirstChild(Characters.FactionById[def.faction].name)
-	if not Ships.of(def.faction) then
-		Ships.spawnFor(def.faction)
+	local crew = player:GetAttribute("Crew")
+	if not Ships.of(crew) then
+		Ships.spawnFor(crew, def.faction)
 	end
 	spawnPlayer(player, false)
 	return true
@@ -1852,7 +1856,7 @@ Remotes.Drop.OnServerEvent:Connect(Treasure.drop)
 
 local recallReady = {}
 Remotes.Recall.OnServerEvent:Connect(function(player)
-	local ship = Ships.of(player:GetAttribute("Faction"))
+	local ship = Ships.of(player:GetAttribute("Crew"))
 	local hum, root = Util.living(player.Character)
 	if not hum or not ship then
 		return
@@ -1871,7 +1875,7 @@ end)
 
 Remotes.Buy.OnServerEvent:Connect(function(player, key)
 	local up = type(key) == "string" and Config.Upgrades[key]
-	local id = player:GetAttribute("Faction")
+	local id = player:GetAttribute("Crew")
 	local levels = id and Ships.upgrades[id]
 	local _, root = Util.living(player.Character)
 	local gold = Data.gold(player)
@@ -1961,7 +1965,7 @@ local cfg = Config.Ship
 
 local Ships = {
 	list = {} :: { any },
-	upgrades = {}, -- [faction id] = { Hull = n, Sails = n, Cannons = n }
+	upgrades = {}, -- [crew id] = { Hull = n, Sails = n, Cannons = n }
 	onCannon = nil :: any, -- set by Main: (ship, origin, direction, player?)
 	onSunk = nil :: any, -- set by Main: (ship)
 }
@@ -2080,10 +2084,11 @@ local function setSailVisual(ship)
 	end
 end
 
-function Ships.spawn(teamId: string, look, at)
+-- look.faction only says whose colours the ship flies; crewId says who owns it.
+function Ships.spawn(crewId: string, look, at)
 	counter += 1
 	local model, sails, cannons = Ships.build(look)
-	model.Name = teamId .. counter
+	model.Name = crewId .. counter
 	local root = model.PrimaryPart :: BasePart
 	model:PivotTo(CFrame.new(at.x, cfg.REST_Y, at.z) * CFrame.Angles(0, at.heading, 0))
 	for _, p in model:GetDescendants() do
@@ -2118,12 +2123,13 @@ function Ships.spawn(teamId: string, look, at)
 
 	local ship = {
 		model = model, root = root, sails = sails, cannons = cannons, pos = pos, rot = rot,
-		team = teamId, state = { x = at.x, z = at.z, heading = at.heading, speed = 0 },
+		crew = crewId, faction = look.faction, state = { x = at.x, z = at.z, heading = at.heading, speed = 0 },
 		sail = 0, rudder = 0, throttle = 0, anchored = true, water = 0, leaks = {}, damageBank = 0,
 		alive = true, helmsman = nil :: Player?, gunners = {}, reload = {}, bumped = 0, shown = -1, name = look.name,
 	}
 	setSailVisual(ship)
-	model:SetAttribute("Faction", teamId)
+	model:SetAttribute("Crew", crewId)
+	model:SetAttribute("Faction", look.faction)
 	model:SetAttribute("DisplayName", look.name)
 	model.Parent = folder
 	for _, p in model:GetDescendants() do
@@ -2165,15 +2171,15 @@ function Ships.spawn(teamId: string, look, at)
 	return ship
 end
 
-function Ships.spawnFor(factionId: string)
+function Ships.spawnFor(crewId: string, factionId: string)
 	local f = Characters.FactionById[factionId]
-	Ships.upgrades[factionId] = Ships.upgrades[factionId] or { Hull = 0, Sails = 0, Cannons = 0 }
-	return Ships.spawn(factionId, { name = f.name, hull = f.hull, sail = f.sail, trim = f.color, glow = rgb(255, 206, 120) }, World.berths[factionId])
+	Ships.upgrades[crewId] = Ships.upgrades[crewId] or { Hull = 0, Sails = 0, Cannons = 0 }
+	return Ships.spawn(crewId, { faction = f.id, name = f.name, hull = f.hull, sail = f.sail, trim = f.color, glow = rgb(255, 206, 120) }, World.berths[crewId])
 end
 
-function Ships.of(factionId)
+function Ships.of(crewId)
 	for _, s in Ships.list do
-		if s.team == factionId and s.alive then
+		if s.crew == crewId and s.alive then
 			return s
 		end
 	end
@@ -2270,7 +2276,7 @@ function Ships.damage(ship, amount: number)
 	if v(ship.state.x, 0, ship.state.z).Magnitude < Config.SAFE_RADIUS then
 		return -- harbour truce
 	end
-	local up = Ships.upgrades[ship.team]
+	local up = Ships.upgrades[ship.crew]
 	ship.damageBank += amount * (1 - 0.18 * (if up then up.Hull else 0))
 	while ship.damageBank >= cfg.DAMAGE_PER_LEAK do
 		ship.damageBank -= cfg.DAMAGE_PER_LEAK
@@ -2352,7 +2358,7 @@ function Ships.step(dt: number)
 	for _, s in Ships.list do
 		local st = s.state
 		if s.alive then
-			local up = Ships.upgrades[s.team]
+			local up = Ships.upgrades[s.crew]
 			s.sail = math.clamp(s.sail + s.throttle * dt * 0.6, 0, 1)
 			local top = cfg.MAX_SPEED * (1 + 0.1 * (if up then up.Sails else 0)) * ShipMath.windFactor(st.heading, wind) * (1 - s.water / 250)
 			ShipMath.step(st, s.sail, s.rudder, s.anchored, s.topSpeed or top, cfg, dt)
@@ -2434,7 +2440,7 @@ local Enemies = require(script.Parent.Enemies)
 local Remotes = RS.Remotes
 
 local Treasure = { onSold = nil :: any } -- set by Main: (player, value, name)
-local voyages = {} -- [faction id] = { island, mark, digs }
+local voyages = {} -- [crew id] = { island, mark, digs }
 local v, rgb = Vector3.new, Color3.fromRGB
 local folder = Instance.new("Folder")
 folder.Name = "Treasure"
@@ -2442,7 +2448,7 @@ folder.Parent = workspace
 local info = Instance.new("Folder") -- clients read each crew's voyage from here
 info.Name = "Voyages"
 info.Parent = RS
-for _, f in Characters.Factions do
+for _, f in Characters.Factions do -- crew ids are faction ids in this mode
 	local c = Instance.new("Configuration")
 	c.Name = f.id
 	c.Parent = info
@@ -2618,7 +2624,7 @@ local function publish(id)
 end
 
 function Treasure.startVoyage(player)
-	local id = player:GetAttribute("Faction")
+	local id = player:GetAttribute("Crew")
 	if not id then
 		return
 	end
@@ -2634,7 +2640,7 @@ function Treasure.startVoyage(player)
 	end
 	local island = choices[math.random(#choices)]
 	local pos = World.spot(island, 0.3, 0.7)
-	local f = Characters.FactionById[id]
+	local f = Characters.FactionById[player:GetAttribute("Faction")]
 	local mark = Instance.new("Model")
 	mark.Name = "Mark"
 	local base = Util.part(mark, v(7, 0.3, 1.5), CFrame.new(pos + v(0, 0.2, 0)) * CFrame.Angles(0, math.pi / 4, 0), f.color, Enum.Material.Neon)
@@ -2671,9 +2677,9 @@ function Treasure.startVoyage(player)
 	Treasure.tell(id, "New voyage: dig on " .. island.name .. ". Press M for the map.")
 end
 
-function Treasure.tell(factionId, text)
+function Treasure.tell(crewId, text)
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Faction") == factionId then
+		if p:GetAttribute("Crew") == crewId then
 			Remotes.Notify:FireClient(p, text)
 		end
 	end
@@ -3457,7 +3463,7 @@ local markTarget, markShip, markHome = marker("", UI.gold), marker("", UI.sea), 
 
 function Hud.myShip()
 	for _, m in workspace.Ships:GetChildren() do
-		if m:GetAttribute("Faction") == player:GetAttribute("Faction") and m.PrimaryPart then
+		if m:GetAttribute("Crew") == player:GetAttribute("Crew") and m.PrimaryPart then
 			return m
 		end
 	end
@@ -3508,7 +3514,7 @@ function Hud.update()
 	local shipPos = ship and ship.PrimaryPart.Position
 	markShip(if shipPos and (shipPos - root.Position).Magnitude > 60 then shipPos + Vector3.new(0, 48, 0) else nil, "Your ship")
 
-	local voyage = RS.Voyages:FindFirstChild(def.faction)
+	local voyage = RS.Voyages:FindFirstChild(player:GetAttribute("Crew") or "")
 	local target = voyage and voyage:GetAttribute("Target")
 	local home = root.Position.Magnitude
 	markHome(if home > 250 then Vector3.new(0, 60, 0) else nil, "Lanternfall  " .. math.floor(home))

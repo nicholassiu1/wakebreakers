@@ -11,7 +11,7 @@ local Enemies = require(script.Parent.Enemies)
 local Remotes = RS.Remotes
 
 local Treasure = { onSold = nil :: any } -- set by Main: (player, value, name)
-local voyages = {} -- [faction id] = { island, mark, digs }
+local voyages = {} -- [crew id] = { island, mark, digs }
 local v, rgb = Vector3.new, Color3.fromRGB
 local folder = Instance.new("Folder")
 folder.Name = "Treasure"
@@ -19,7 +19,7 @@ folder.Parent = workspace
 local info = Instance.new("Folder") -- clients read each crew's voyage from here
 info.Name = "Voyages"
 info.Parent = RS
-for _, f in Characters.Factions do
+for _, f in Characters.Factions do -- crew ids are faction ids in this mode
 	local c = Instance.new("Configuration")
 	c.Name = f.id
 	c.Parent = info
@@ -195,7 +195,7 @@ local function publish(id)
 end
 
 function Treasure.startVoyage(player)
-	local id = player:GetAttribute("Faction")
+	local id = player:GetAttribute("Crew")
 	if not id then
 		return
 	end
@@ -211,7 +211,7 @@ function Treasure.startVoyage(player)
 	end
 	local island = choices[math.random(#choices)]
 	local pos = World.spot(island, 0.3, 0.7)
-	local f = Characters.FactionById[id]
+	local f = Characters.FactionById[player:GetAttribute("Faction")]
 	local mark = Instance.new("Model")
 	mark.Name = "Mark"
 	local base = Util.part(mark, v(7, 0.3, 1.5), CFrame.new(pos + v(0, 0.2, 0)) * CFrame.Angles(0, math.pi / 4, 0), f.color, Enum.Material.Neon)
@@ -248,9 +248,9 @@ function Treasure.startVoyage(player)
 	Treasure.tell(id, "New voyage: dig on " .. island.name .. ". Press M for the map.")
 end
 
-function Treasure.tell(factionId, text)
+function Treasure.tell(crewId, text)
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Faction") == factionId then
+		if p:GetAttribute("Crew") == crewId then
 			Remotes.Notify:FireClient(p, text)
 		end
 	end

@@ -135,7 +135,7 @@ function Enemies.think()
 			if bestD < cfg.reach and now > e.nextHit and not stunned then
 				e.nextHit = now + cfg.cooldown
 				Combat.effect("slash", { model = e.model, dir = e.root.CFrame.LookVector, range = cfg.reach, angle = 90, color = rgb(110, 255, 214) })
-				Combat.hit({ faction = "Drowned" }, best, { damage = cfg.damage }, e.root.Position)
+				Combat.hit({ crew = "Drowned" }, best, { damage = cfg.damage }, e.root.Position)
 			end
 		elseif (e.root.Position - e.home).Magnitude > 8 then
 			e.hum:MoveTo(e.home)

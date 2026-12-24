@@ -10,7 +10,7 @@ local cfg = Config.Ship
 
 local Ships = {
 	list = {} :: { any },
-	upgrades = {}, -- [faction id] = { Hull = n, Sails = n, Cannons = n }
+	upgrades = {}, -- [crew id] = { Hull = n, Sails = n, Cannons = n }
 	onCannon = nil :: any, -- set by Main: (ship, origin, direction, player?)
 	onSunk = nil :: any, -- set by Main: (ship)
 }
@@ -129,10 +129,11 @@ local function setSailVisual(ship)
 	end
 end
 
-function Ships.spawn(teamId: string, look, at)
+-- look.faction only says whose colours the ship flies; crewId says who owns it.
+function Ships.spawn(crewId: string, look, at)
 	counter += 1
 	local model, sails, cannons = Ships.build(look)
-	model.Name = teamId .. counter
+	model.Name = crewId .. counter
 	local root = model.PrimaryPart :: BasePart
 	model:PivotTo(CFrame.new(at.x, cfg.REST_Y, at.z) * CFrame.Angles(0, at.heading, 0))
 	for _, p in model:GetDescendants() do
@@ -167,12 +168,13 @@ function Ships.spawn(teamId: string, look, at)
 
 	local ship = {
 		model = model, root = root, sails = sails, cannons = cannons, pos = pos, rot = rot,
-		team = teamId, state = { x = at.x, z = at.z, heading = at.heading, speed = 0 },
+		crew = crewId, faction = look.faction, state = { x = at.x, z = at.z, heading = at.heading, speed = 0 },
 		sail = 0, rudder = 0, throttle = 0, anchored = true, water = 0, leaks = {}, damageBank = 0,
 		alive = true, helmsman = nil :: Player?, gunners = {}, reload = {}, bumped = 0, shown = -1, name = look.name,
 	}
 	setSailVisual(ship)
-	model:SetAttribute("Faction", teamId)
+	model:SetAttribute("Crew", crewId)
+	model:SetAttribute("Faction", look.faction)
 	model:SetAttribute("DisplayName", look.name)
 	model.Parent = folder
 	for _, p in model:GetDescendants() do
@@ -214,15 +216,15 @@ function Ships.spawn(teamId: string, look, at)
 	return ship
 end
 
-function Ships.spawnFor(factionId: string)
+function Ships.spawnFor(crewId: string, factionId: string)
 	local f = Characters.FactionById[factionId]
-	Ships.upgrades[factionId] = Ships.upgrades[factionId] or { Hull = 0, Sails = 0, Cannons = 0 }
-	return Ships.spawn(factionId, { name = f.name, hull = f.hull, sail = f.sail, trim = f.color, glow = rgb(255, 206, 120) }, World.berths[factionId])
+	Ships.upgrades[crewId] = Ships.upgrades[crewId] or { Hull = 0, Sails = 0, Cannons = 0 }
+	return Ships.spawn(crewId, { faction = f.id, name = f.name, hull = f.hull, sail = f.sail, trim = f.color, glow = rgb(255, 206, 120) }, World.berths[crewId])
 end
 
-function Ships.of(factionId)
+function Ships.of(crewId)
 	for _, s in Ships.list do
-		if s.team == factionId and s.alive then
+		if s.crew == crewId and s.alive then
 			return s
 		end
 	end
@@ -319,7 +321,7 @@ function Ships.damage(ship, amount: number)
 	if v(ship.state.x, 0, ship.state.z).Magnitude < Config.SAFE_RADIUS then
 		return -- harbour truce
 	end
-	local up = Ships.upgrades[ship.team]
+	local up = Ships.upgrades[ship.crew]
 	ship.damageBank += amount * (1 - 0.18 * (if up then up.Hull else 0))
 	while ship.damageBank >= cfg.DAMAGE_PER_LEAK do
 		ship.damageBank -= cfg.DAMAGE_PER_LEAK
@@ -401,7 +403,7 @@ function Ships.step(dt: number)
 	for _, s in Ships.list do
 		local st = s.state
 		if s.alive then
-			local up = Ships.upgrades[s.team]
+			local up = Ships.upgrades[s.crew]
 			s.sail = math.clamp(s.sail + s.throttle * dt * 0.6, 0, 1)
 			local top = cfg.MAX_SPEED * (1 + 0.1 * (if up then up.Sails else 0)) * ShipMath.windFactor(st.heading, wind) * (1 - s.water / 250)
 			ShipMath.step(st, s.sail, s.rudder, s.anchored, s.topSpeed or top, cfg, dt)

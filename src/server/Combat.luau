@@ -22,9 +22,10 @@ enemies.Parent = workspace
 Combat.enemies = enemies
 
 -- helpers ----------------------------------------------------------------------
-local function factionOf(model)
+-- Friend or foe is decided by crew, never by faction: a crew can mix factions.
+local function crewOf(model)
 	local p = Players:GetPlayerFromCharacter(model)
-	return if p then p:GetAttribute("Faction") else "Drowned", p
+	return if p then p:GetAttribute("Crew") else "Drowned"
 end
 
 local function push(tbl, model, mult, duration)
@@ -80,12 +81,12 @@ local function shove(model, root, velocity)
 	end
 end
 
--- Everyone alive who is not on `faction`, within radius of a point.
-local function foes(faction, pos, radius)
+-- Everyone alive who is not in `crew`, within radius of a point.
+local function foes(crew, pos, radius)
 	local out = {}
 	local function try(model)
 		local hum, root = Util.living(model)
-		if hum and factionOf(model) ~= faction and (root.Position - pos).Magnitude <= radius then
+		if hum and crewOf(model) ~= crew and (root.Position - pos).Magnitude <= radius then
 			table.insert(out, { model = model, hum = hum, root = root })
 		end
 	end
@@ -98,18 +99,18 @@ local function foes(faction, pos, radius)
 	return out
 end
 
-local function allies(faction, pos, radius)
+local function allies(crew, pos, radius)
 	local out = {}
 	for _, p in Players:GetPlayers() do
 		local hum, root = Util.living(p.Character)
-		if hum and p:GetAttribute("Faction") == faction and (root.Position - pos).Magnitude <= radius then
+		if hum and p:GetAttribute("Crew") == crew and (root.Position - pos).Magnitude <= radius then
 			table.insert(out, { model = p.Character, hum = hum, root = root })
 		end
 	end
 	return out
 end
 
--- src: { faction, player?, model? }   fx: ability fields (damage, knock, pull, stun, slow)
+-- src: { crew, player?, model? }   fx: ability fields (damage, knock, pull, stun, slow)
 function Combat.hit(src, target, fx, from)
 	local victim = Players:GetPlayerFromCharacter(target.model)
 	if victim and src.player then
@@ -161,7 +162,7 @@ function Combat.shoot(src, origin, velocity, fx, color, ownShip)
 		table.insert(skip, src.model)
 	end
 	for _, p in Players:GetPlayers() do -- shots pass through crewmates
-		if p.Character and p:GetAttribute("Faction") == src.faction then
+		if p.Character and p:GetAttribute("Crew") == src.crew then
 			table.insert(skip, p.Character)
 		end
 	end
@@ -177,11 +178,11 @@ end
 local function explode(shot, pos, hitPart, isWater)
 	local fx = shot.fx
 	Combat.effect("impact", { id = shot.id, pos = pos, radius = fx.blast or 3, color = shot.color, water = isWater })
-	for _, t in foes(shot.src.faction, pos, (fx.blast or 3) + 1.5) do
+	for _, t in foes(shot.src.crew, pos, (fx.blast or 3) + 1.5) do
 		Combat.hit(shot.src, t, fx, pos)
 	end
 	local ship = Ships.fromPart(hitPart)
-	if ship and ship.team ~= shot.src.faction and fx.hull then
+	if ship and ship.crew ~= shot.src.crew and fx.hull then
 		Ships.damage(ship, fx.hull)
 	end
 end
@@ -211,7 +212,7 @@ local kinds = {}
 function kinds.slash(ctx, ab)
 	Combat.effect("slash", { model = ctx.model, dir = ctx.flat, range = ab.range, angle = ab.angle, color = ctx.color })
 	local cosHalf = math.cos(math.rad(ab.angle / 2))
-	for _, t in foes(ctx.src.faction, ctx.root.Position, ab.range) do
+	for _, t in foes(ctx.src.crew, ctx.root.Position, ab.range) do
 		local d = t.root.Position - ctx.root.Position
 		local flat = Vector3.new(d.X, 0, d.Z)
 		if flat.Magnitude < 3 or flat.Unit:Dot(ctx.flat) >= cosHalf then
@@ -228,13 +229,13 @@ function kinds.projectile(ctx, ab)
 		if ab.gravity then
 			d = (d + Vector3.new(0, 0.18, 0)).Unit
 		end
-		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.faction))
+		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.crew))
 	end
 end
 
 function kinds.nova(ctx, ab)
 	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
-	for _, t in foes(ctx.src.faction, ctx.root.Position, ab.radius) do
+	for _, t in foes(ctx.src.crew, ctx.root.Position, ab.radius) do
 		if Combat.hit(ctx.src, t, ab, ctx.root.Position) and ab.leech then
 			ctx.hum.Health = math.min(ctx.hum.MaxHealth, ctx.hum.Health + ab.leech)
 		end
@@ -250,7 +251,7 @@ function kinds.dash(ctx, ab)
 			if not ctx.root.Parent then
 				return
 			end
-			for _, t in foes(ctx.src.faction, ctx.root.Position, ab.radius) do
+			for _, t in foes(ctx.src.crew, ctx.root.Position, ab.radius) do
 				if not done[t.model] then
 					done[t.model] = true
 					Combat.hit(ctx.src, t, ab, ctx.root.Position)
@@ -270,7 +271,7 @@ function kinds.blink(ctx, ab)
 	Combat.effect("nova", { pos = from, radius = 5, color = ctx.color })
 	ctx.model:PivotTo(CFrame.lookAlong(from + ctx.flat * dist + Vector3.new(0, 1, 0), ctx.flat))
 	Combat.effect("nova", { pos = from + ctx.flat * dist, radius = ab.radius, color = ctx.color })
-	for _, t in foes(ctx.src.faction, from + ctx.flat * dist, ab.radius) do
+	for _, t in foes(ctx.src.crew, from + ctx.flat * dist, ab.radius) do
 		Combat.hit(ctx.src, t, ab, from)
 	end
 end
@@ -297,7 +298,7 @@ function kinds.zone(ctx, ab)
 end
 
 function kinds.buff(ctx, ab)
-	local group = if ab.radius then allies(ctx.src.faction, ctx.root.Position, ab.radius) else { ctx }
+	local group = if ab.radius then allies(ctx.src.crew, ctx.root.Position, ab.radius) else { ctx }
 	for _, a in group do
 		push(speeds, a.model, ab.speed or 1, ab.duration)
 		push(armors, a.model, ab.armor or 1, ab.duration)
@@ -318,7 +319,7 @@ end
 
 function kinds.repair(ctx, ab)
 	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
-	for _, a in allies(ctx.src.faction, ctx.root.Position, ab.radius) do
+	for _, a in allies(ctx.src.crew, ctx.root.Position, ab.radius) do
 		a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + ab.heal)
 	end
 	local ship = Ships.at(ctx.root.Position)
@@ -354,7 +355,7 @@ function Combat.use(player, slot, rawDir)
 	flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
 	local ctx = {
 		player = player, model = model, hum = hum, root = root, dir = dir, flat = flat, color = def.color,
-		src = { faction = def.faction, player = player, model = model },
+		src = { crew = player:GetAttribute("Crew"), player = player, model = model },
 	}
 	Combat.effect("swing", { model = model, heavy = slot > 0 })
 	if slot == 0 then
@@ -380,11 +381,11 @@ function Combat.step(dt)
 			if z.ship and z.ship.root.Parent then
 				z.pos = z.ship.root.CFrame:PointToWorldSpace(z.offset)
 			end
-			for _, t in foes(z.src.faction, z.pos, z.ab.radius) do
+			for _, t in foes(z.src.crew, z.pos, z.ab.radius) do
 				Combat.hit(z.src, t, { damage = z.ab.damage, slow = z.ab.slow }, z.pos)
 			end
 			if z.ab.heal then
-				for _, a in allies(z.src.faction, z.pos, z.ab.radius) do
+				for _, a in allies(z.src.crew, z.pos, z.ab.radius) do
 					a.hum.Health = math.min(a.hum.MaxHealth, a.hum.Health + z.ab.heal)
 				end
 			end

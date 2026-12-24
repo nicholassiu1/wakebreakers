@@ -34,11 +34,11 @@ end
 -- wiring between modules -----------------------------------------------------------
 Ships.onCannon = function(ship, origin, dir, player)
 	local c = Config.Ship
-	local up = Ships.upgrades[ship.team]
+	local up = Ships.upgrades[ship.crew]
 	local boost = 1 + 0.2 * (if up then up.Cannons else 0)
 	Combat.effect("muzzle", { pos = origin, dir = dir })
 	Combat.shoot(
-		{ faction = ship.team, player = player, model = player and player.Character },
+		{ crew = ship.crew, player = player, model = player and player.Character },
 		origin,
 		dir * c.CANNON_SPEED + ship.root.AssemblyLinearVelocity,
 		{ damage = c.CANNON_SPLASH, hull = c.CANNON_DAMAGE * boost, blast = c.CANNON_BLAST, gravity = c.CANNON_GRAVITY, knock = 45, size = 1.5, life = 6 },
@@ -47,9 +47,9 @@ Ships.onCannon = function(ship, origin, dir, player)
 	)
 end
 
-local function factionActive(id)
+local function crewActive(id)
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Faction") == id then
+		if p:GetAttribute("Crew") == id then
 			return true
 		end
 	end
@@ -58,7 +58,7 @@ end
 
 Ships.onSunk = function(ship)
 	task.delay(5, Treasure.rescueFrom, ship)
-	if ship.team == "Unlit" then
+	if ship.crew == "Unlit" then
 		local p = Vector3.new(ship.state.x, 0, ship.state.z)
 		task.delay(7, function()
 			for i = 1, 2 do
@@ -68,10 +68,10 @@ Ships.onSunk = function(ship)
 		Remotes.Notify:FireAllClients("The Unlit has gone under. Its chests are floating free!")
 		return
 	end
-	Treasure.tell(ship.team, "Your ship is lost! A new one will be ready at your pier.")
+	Treasure.tell(ship.crew, "Your ship is lost! A new one will be ready at your pier.")
 	task.delay(Config.Ship.RESPAWN, function()
-		if factionActive(ship.team) and not Ships.of(ship.team) then
-			Ships.spawnFor(ship.team)
+		if crewActive(ship.crew) and not Ships.of(ship.crew) then
+			Ships.spawnFor(ship.crew, ship.faction)
 		end
 	end)
 end
@@ -82,9 +82,9 @@ end
 
 Treasure.onSold = function(player, value, name)
 	-- the whole crew gets paid in full, so nobody fights over who carries the chest
-	local id = player:GetAttribute("Faction")
+	local id = player:GetAttribute("Crew")
 	for _, p in Players:GetPlayers() do
-		if p:GetAttribute("Faction") == id then
+		if p:GetAttribute("Crew") == id then
 			Data.add(p, value)
 		end
 	end
@@ -134,11 +134,12 @@ local function spawnPlayer(player, onShip)
 	model:SetAttribute("BaseSpeed", def.speed)
 	Combat.refreshSpeed(model)
 
-	local ship = Ships.of(def.faction)
+	local crew = player:GetAttribute("Crew")
+	local ship = Ships.of(crew)
 	if onShip and ship then
 		model:PivotTo(ship.root.CFrame * CFrame.new(math.random(-3, 3), 4, 2))
 	else
-		model:PivotTo(World.spawns[def.faction])
+		model:PivotTo(World.spawns[crew])
 	end
 	hum.Died:Once(function()
 		Ships.leaveStation(player)
@@ -174,12 +175,14 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	Treasure.drop(player)
 	player:SetAttribute("Character", id)
 	player:SetAttribute("Faction", def.faction)
+	player:SetAttribute("Crew", def.faction) -- one crew per faction in this mode
 	Combat.forget(player) -- a new character starts with fresh cooldowns
 	player:SetAttribute("Ready1", nil)
 	player:SetAttribute("Ready2", nil)
 	player.Team = Teams:FindFirstChild(Characters.FactionById[def.faction].name)
-	if not Ships.of(def.faction) then
-		Ships.spawnFor(def.faction)
+	local crew = player:GetAttribute("Crew")
+	if not Ships.of(crew) then
+		Ships.spawnFor(crew, def.faction)
 	end
 	spawnPlayer(player, false)
 	return true
@@ -194,7 +197,7 @@ Remotes.Drop.OnServerEvent:Connect(Treasure.drop)
 
 local recallReady = {}
 Remotes.Recall.OnServerEvent:Connect(function(player)
-	local ship = Ships.of(player:GetAttribute("Faction"))
+	local ship = Ships.of(player:GetAttribute("Crew"))
 	local hum, root = Util.living(player.Character)
 	if not hum or not ship then
 		return
@@ -213,7 +216,7 @@ end)
 
 Remotes.Buy.OnServerEvent:Connect(function(player, key)
 	local up = type(key) == "string" and Config.Upgrades[key]
-	local id = player:GetAttribute("Faction")
+	local id = player:GetAttribute("Crew")
 	local levels = id and Ships.upgrades[id]
 	local _, root = Util.living(player.Character)
 	local gold = Data.gold(player)
