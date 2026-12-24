@@ -7,6 +7,17 @@ local Config = {
 	SAFE_RADIUS = 175, -- no player-vs-player damage this close to the outpost
 	RESPAWN_TIME = 4,
 
+	Unlocks = { 0, 400, 1000, 2000 }, -- Berries for a tier 1, 2, 3 or 4 character
+
+	Combat = {
+		HIT_GAP = 0.38, -- seconds between regular attacks
+		FINISHER_GAP = 0.8, -- recovery after the finisher
+		COMBO_RESET = 1.2, -- the combo starts over after this long without attacking
+		ULT_DEALT = 0.6, -- ultimate % gained per point of damage dealt
+		ULT_TAKEN = 0.35, -- and per point taken
+		STUN_IMMUNITY = 2, -- seconds after a stun before the next one can land
+	},
+
 	Ship = {
 		REST_Y = 7,
 		RADIUS = 27, -- used for hitting islands and other ships

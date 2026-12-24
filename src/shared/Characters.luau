@@ -1,5 +1,5 @@
--- The cast: 4 crews x 4 originals. Abilities are data, run by server/Combat.luau.
--- Ability kinds: slash, projectile, dash, nova, zone, buff, repair, blink
+-- The cast: 4 crews x 4 characters. Moves are data, run by server/Combat.luau.
+-- Move kinds: slash, projectile, dash, nova, zone, buff, repair, blink, guard, empower, sequence
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
@@ -14,7 +14,7 @@ Characters.Factions = {
 	},
 	{
 		id = "Reedshade", name = "Reedshade Clan", tag = "Ninja",
-		blurb = "Marsh spies who learned to run on water and never stopped.",
+		blurb = "Marsh ninja who learned to run on water and never stopped.",
 		color = rgb(108, 158, 74), sail = rgb(58, 78, 62), hull = rgb(58, 52, 46), brick = "Bright green",
 	},
 	{
@@ -29,138 +29,294 @@ Characters.Factions = {
 	},
 }
 
+-- Each crew's list runs from free (tier 1) to most expensive (tier 4); prices are in Config.Unlocks.
+-- Kit: passive, regular attack (three hits), finisher (the fourth), abilities on Q and R, ultimate on F.
+-- `element` picks the effect style in client/Effects.luau, and `look` the shape of a shot.
+-- Any move may have `windup` (seconds before it lands). `sequence` steps wait `after` seconds first.
 Characters.List = {
 	-- PIRATES -----------------------------------------------------------------
 	{
-		id = "Juno", name = "Juno Brasswick", title = "Diver Captain", faction = "Rustwake", health = 120, speed = 16,
-		color = rgb(230, 160, 60), basic = { damage = 14, range = 8, angle = 110 },
+		id = "Sanzi", name = "Sanzi", title = "Galley Kicker", faction = "Rustwake", tier = 1, health = 120, speed = 17,
+		color = rgb(255, 110, 50), element = "fire",
+		passive = { name = "Hot Legs", desc = "For 3s after an ability, his kicks burn 35% hotter.", kind = "afterburn", mult = 1.35, duration = 3 },
+		basic = { name = "Steam Kicks", kind = "slash", damage = 8, range = 8, angle = 100 },
+		finisher = { name = "Collier", kind = "slash", damage = 20, range = 9, angle = 80, knock = 50 },
 		abilities = {
-			{ name = "Drag Anchor", desc = "Throw a chained anchor that hauls enemies to you.", kind = "projectile", cd = 7, speed = 130, damage = 18, blast = 5, hull = 12, pull = 70, size = 1.6 },
-			{ name = "Pressure Drop", desc = "Vent the diving rig in a crushing burst.", kind = "nova", cd = 13, radius = 17, damage = 32, knock = 60 },
+			{ name = "Mouton Shot", desc = "A flying kick that scalds everyone in the way.", kind = "dash", cd = 7, power = 105, damage = 20, radius = 7 },
+			{ name = "Concasse", desc = "Vault up and drop a burning heel on the deck.", kind = "sequence", cd = 11, steps = {
+				{ kind = "dash", power = 40, up = 80, damage = 6, radius = 6 },
+				{ after = 0.75, kind = "nova", radius = 13, damage = 22, knock = 35 },
+			} },
 		},
+		ultimate = { name = "Devil Leg", desc = "His legs glow white hot: 6s of faster, longer, harder kicks.", kind = "empower", windup = 0.5, duration = 6, mult = 1.5, reach = 1.35, speed = 1.3 },
 	},
 	{
-		id = "Tobiah", name = "Tobiah Crane", title = "Boiler Stoker", faction = "Rustwake", health = 130, speed = 15,
-		color = rgb(255, 110, 50), basic = { damage = 16, range = 7, angle = 100 },
+		id = "Zoko", name = "Zoko", title = "Three-Blade Rigger", faction = "Rustwake", tier = 2, health = 105, speed = 18,
+		color = rgb(120, 215, 240), element = "blade",
+		passive = { name = "Nothing Happened", desc = "He never turns his back: 20% less damage from attackers in front.", kind = "front", mult = 0.8 },
+		basic = { name = "Three Sword Style", kind = "slash", damage = 7, range = 10, angle = 125 },
+		finisher = { name = "Tiger Trap", kind = "slash", damage = 18, range = 14, angle = 100 },
 		abilities = {
-			{ name = "Full Steam", desc = "Burst forward, scalding anyone in the way.", kind = "dash", cd = 6, power = 105, damage = 22, radius = 7 },
-			{ name = "Scald Cloud", desc = "Leave a cloud of boiling steam.", kind = "zone", cd = 14, radius = 13, duration = 6, damage = 7, slow = 0.7 },
+			{ name = "Pound Phoenix", desc = "Three blades, three flying cuts. They bite into hulls.", kind = "projectile", cd = 9, speed = 120, damage = 13, count = 3, spread = 0.12, maxHits = 2, blast = 3.5, hull = 9, size = 2.4, look = "crescent" },
+			{ name = "Dragon Twister", desc = "Spin all three blades into a whirlwind.", kind = "sequence", cd = 12, steps = {
+				{ kind = "nova", radius = 12, damage = 9, gather = 35 },
+				{ after = 0.35, kind = "nova", radius = 13, damage = 18, knock = 75 },
+			} },
 		},
+		ultimate = { name = "Three Thousand Worlds", desc = "One stance, one breath, then straight through everyone.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "slash", damage = 18, range = 26, angle = 60 },
+			{ after = 0.35, kind = "dash", power = 150, damage = 24, radius = 9 },
+			{ after = 0.5, kind = "slash", damage = 30, range = 30, angle = 140, knock = 80 },
+		} },
 	},
 	{
-		id = "Perpetua", name = "Perpetua Gale", title = "Kite Rigger", faction = "Rustwake", health = 95, speed = 18,
-		color = rgb(120, 215, 240), basic = { damage = 11, range = 9, angle = 120 },
+		id = "Duffy", name = "Duffy", title = "Rubber Captain", faction = "Rustwake", tier = 3, health = 120, speed = 16,
+		color = rgb(230, 160, 60), element = "spring",
+		passive = { name = "Rubber Body", desc = "Knockback and pulls move him half as far.", kind = "grounded", mult = 0.5 },
+		basic = { name = "Pistol", kind = "slash", damage = 8, range = 17, angle = 40 },
+		finisher = { name = "Bazooka", kind = "slash", damage = 19, range = 21, angle = 45, knock = 60 },
 		abilities = {
-			{ name = "Updraft", desc = "Catch the wind and launch high.", kind = "dash", cd = 6, power = 55, up = 85, damage = 10, radius = 8 },
-			{ name = "Crosswind", desc = "A gale that sweeps decks clear.", kind = "slash", cd = 10, damage = 18, range = 26, angle = 70, knock = 95 },
+			{ name = "Rocket", desc = "An arm stretches across the deck and hauls someone back.", kind = "projectile", cd = 8, speed = 140, damage = 18, blast = 4, hull = 8, pull = 75, size = 1.8, look = "fist" },
+			{ name = "Balloon", desc = "Swell up, then let it all go.", kind = "nova", cd = 13, windup = 0.35, radius = 17, damage = 28, knock = 60 },
 		},
+		ultimate = { name = "Gatling", desc = "A storm of stretching fists, then one the size of a door.", kind = "sequence", windup = 0.6, steps = {
+			{ kind = "projectile", speed = 150, damage = 7, count = 5, spread = 0.09, maxHits = 2, blast = 3, hull = 3, size = 1.4, life = 0.3, look = "fist" },
+			{ after = 0.2, kind = "projectile", speed = 150, damage = 7, count = 5, spread = 0.09, maxHits = 2, blast = 3, hull = 3, size = 1.4, life = 0.3, look = "fist" },
+			{ after = 0.2, kind = "projectile", speed = 150, damage = 7, count = 5, spread = 0.09, maxHits = 2, blast = 3, hull = 3, size = 1.4, life = 0.3, look = "fist" },
+			{ after = 0.5, kind = "projectile", speed = 130, damage = 34, blast = 9, hull = 30, knock = 100, size = 5, life = 0.5, look = "fist" },
+		} },
 	},
 	{
-		id = "Nils", name = "Old Nils Barnacle", title = "Shipwright", faction = "Rustwake", health = 125, speed = 15,
-		color = rgb(190, 200, 120), basic = { damage = 17, range = 7, angle = 95 },
+		id = "Shangs", name = "Shangs", title = "Red Captain", faction = "Rustwake", tier = 4, health = 135, speed = 16,
+		color = rgb(226, 70, 62), element = "will",
+		passive = { name = "Emperor's Shade", desc = "Crewmates near him take 12% less damage.", kind = "aura", mult = 0.88, radius = 20 },
+		basic = { name = "One-Handed Sabre", kind = "slash", damage = 10, range = 9, angle = 95 },
+		finisher = { name = "Captain's Point", kind = "slash", damage = 24, range = 13, angle = 40, stun = 0.4 },
 		abilities = {
-			{ name = "Patch Job", desc = "Seal a leak and pump out water from any deck you stand on.", kind = "repair", cd = 16, leaks = 1, water = 25, heal = 20, radius = 16 },
-			{ name = "Hammerfall", desc = "Slam the deck and stagger everyone near.", kind = "nova", cd = 12, radius = 14, damage = 28, stun = 1.2 },
+			{ name = "Divine Departure", desc = "One calm cut that crosses the whole deck.", kind = "slash", cd = 9, windup = 0.3, damage = 32, range = 26, angle = 55, knock = 45 },
+			{ name = "Glare", desc = "He looks at them. Their knees go.", kind = "nova", cd = 14, windup = 0.35, radius = 20, damage = 8, stun = 1.3 },
 		},
+		ultimate = { name = "Conqueror's Will", desc = "Sheer will: enemies drop, the crew rallies, the leaks close.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "nova", radius = 34, damage = 30, stun = 1.8 },
+			{ kind = "buff", duration = 7, speed = 1.25, armor = 0.65, regen = 5, radius = 34 },
+			{ kind = "repair", leaks = 2, water = 40, heal = 20, radius = 34 },
+		} },
 	},
 	-- NINJA -------------------------------------------------------------------
 	{
-		id = "Isao", name = "Isao Fen", title = "Heron Spear", faction = "Reedshade", health = 100, speed = 19,
-		color = rgb(200, 225, 235), basic = { damage = 13, range = 11, angle = 50 },
+		id = "Narudo", name = "Narudo", title = "Loudest Ninja Afloat", faction = "Reedshade", tier = 1, health = 115, speed = 18,
+		color = rgb(255, 160, 60), element = "wind",
+		passive = { name = "Never Give Up", desc = "Below 40% health he hits 20% harder and runs faster.", kind = "grit", below = 0.4, mult = 1.2, speed = 1.2 },
+		basic = { name = "Scrappy Swings", kind = "slash", damage = 7, range = 8, angle = 140 },
+		finisher = { name = "Uppercut", kind = "slash", damage = 18, range = 10, angle = 60, slow = 0.6 },
 		abilities = {
-			{ name = "Heron Lunge", desc = "Strike from far away in one stride.", kind = "dash", cd = 5, power = 120, damage = 24, radius = 6 },
-			{ name = "Quill Volley", desc = "Five feather needles in a fan.", kind = "projectile", cd = 8, speed = 170, damage = 11, count = 5, spread = 0.12, blast = 2.5, hull = 2, size = 0.5 },
+			{ name = "Rasendan", desc = "Spin the wind into one hand and ram it home.", kind = "sequence", cd = 8, windup = 0.25, steps = {
+				{ kind = "dash", power = 95, damage = 8, radius = 6 },
+				{ after = 0.35, kind = "nova", ahead = 4, radius = 9, damage = 20, knock = 80 },
+			} },
+			{ name = "Shadow Clones", desc = "Three copies of him rush the nearest enemies.", kind = "projectile", cd = 11, speed = 60, damage = 11, count = 3, spread = 0.6, homing = 4, maxHits = 2, blast = 4, hull = 3, size = 1.6, life = 2.5, look = "double" },
 		},
+		ultimate = { name = "Tailed Beast Cloak", desc = "A roaring cloak of wild energy wraps around him.", kind = "sequence", windup = 0.6, steps = {
+			{ kind = "nova", radius = 18, damage = 20, knock = 80 },
+			{ kind = "empower", duration = 7, mult = 1.5, reach = 1.5, speed = 1.35 },
+			{ kind = "projectile", speed = 65, damage = 10, count = 5, spread = 0.5, homing = 4, maxHits = 2, blast = 4, hull = 4, size = 1.6, life = 2.5, look = "double" },
+		} },
 	},
 	{
-		id = "Mirei", name = "Mirei Usuba", title = "Moth Whisperer", faction = "Reedshade", health = 90, speed = 19,
-		color = rgb(196, 170, 230), basic = { damage = 12, range = 7, angle = 110 },
+		id = "Sazuke", name = "Sazuke", title = "Storm Heron", faction = "Reedshade", tier = 2, health = 100, speed = 19,
+		color = rgb(120, 190, 255), element = "lightning",
+		passive = { name = "Sharindan", desc = "He reads the opening: landing an ability takes 2s off the other one.", kind = "chain", refund = 2 },
+		basic = { name = "Sword Style", kind = "slash", damage = 8, range = 12, angle = 40 },
+		finisher = { name = "Lion Combo", kind = "slash", damage = 18, range = 11, angle = 180, slow = 0.6 },
 		abilities = {
-			{ name = "Dust Veil", desc = "Moth dust that chokes and slows.", kind = "zone", cd = 11, radius = 15, duration = 7, damage = 4, slow = 0.45, reach = 60 },
-			{ name = "Thousand Wings", desc = "Scatter into moths: run faster, take less damage.", kind = "buff", cd = 15, duration = 5, speed = 1.55, armor = 0.5 },
+			{ name = "Chitori", desc = "Lightning screams along the blade and he runs with it.", kind = "dash", cd = 7, power = 130, damage = 24, radius = 6, stun = 0.4 },
+			{ name = "Fireball Jutsu", desc = "Breathe a wide sheet of flame.", kind = "slash", cd = 9, windup = 0.25, damage = 20, range = 24, angle = 55, element = "fire", slow = 0.8 },
 		},
+		ultimate = { name = "Kirin", desc = "Call down the storm: lightning falls in a line, then all at once.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "nova", ahead = 8, radius = 9, damage = 16 },
+			{ after = 0.25, kind = "nova", ahead = 17, radius = 9, damage = 16 },
+			{ after = 0.25, kind = "nova", ahead = 26, radius = 10, damage = 18 },
+			{ after = 0.4, kind = "nova", ahead = 17, radius = 18, damage = 28, stun = 1 },
+		} },
 	},
 	{
-		id = "Goro", name = "Goro Tanuma", title = "Stone Lantern", faction = "Reedshade", health = 150, speed = 14,
-		color = rgb(150, 190, 120), basic = { damage = 18, range = 7, angle = 95 },
+		id = "Obido", name = "Obido", title = "Masked Drifter", faction = "Reedshade", tier = 3, health = 95, speed = 19,
+		color = rgb(170, 110, 220), element = "void",
+		passive = { name = "Half Elsewhere", desc = "Every ability leaves him 25% faster for 2.5s.", kind = "flutter", speed = 1.25, duration = 2.5 },
+		basic = { name = "Chain Work", kind = "slash", damage = 7, range = 11, angle = 110 },
+		finisher = { name = "Drag Under", kind = "slash", damage = 18, range = 12, angle = 60, pull = 45 },
 		abilities = {
-			{ name = "Lantern Hurl", desc = "Lob a burning stone lantern. Hurts ships.", kind = "projectile", cd = 9, speed = 105, gravity = 70, damage = 30, blast = 11, hull = 24, size = 2.4 },
-			{ name = "Garden Stance", desc = "Root down and shrug off blows.", kind = "buff", cd = 16, duration = 6, speed = 0.8, armor = 0.25, regen = 6 },
+			{ name = "Kamuri", desc = "Spiral out of one place and into another.", kind = "blink", cd = 8, distance = 40, damage = 14, radius = 8 },
+			{ name = "Intangibility", desc = "For 1.5s every attack goes straight through him.", kind = "buff", cd = 14, duration = 1.5, speed = 1.35, armor = 0 },
 		},
+		ultimate = { name = "Dimension Rift", desc = "Tear open a spiral that swallows the deck, then spits it out.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "nova", ahead = 14, radius = 22, damage = 8, gather = 60 },
+			{ after = 0.5, kind = "nova", ahead = 14, radius = 20, damage = 8, gather = 60 },
+			{ after = 0.5, kind = "nova", ahead = 14, radius = 18, damage = 8, gather = 60 },
+			{ after = 0.6, kind = "nova", ahead = 14, radius = 16, damage = 36, knock = 90 },
+		} },
 	},
 	{
-		id = "Suzu", name = "Suzu Hane", title = "Parasol Blade", faction = "Reedshade", health = 100, speed = 18,
-		color = rgb(240, 110, 130), basic = { damage = 13, range = 8, angle = 130 },
+		id = "Kaguna", name = "Kaguna", title = "Moon Princess", faction = "Reedshade", tier = 4, health = 150, speed = 15,
+		color = rgb(214, 206, 236), element = "moon",
+		passive = { name = "Celestial Body", desc = "Takes 20% less damage while not walking.", kind = "still", mult = 0.8 },
+		basic = { name = "Palm Strikes", kind = "slash", damage = 10, range = 8, angle = 95 },
+		finisher = { name = "Falling Moon", kind = "nova", damage = 24, radius = 11, ahead = 3, knock = 30 },
 		abilities = {
-			{ name = "Pinwheel", desc = "Send a razor parasol spinning.", kind = "projectile", cd = 6, speed = 95, damage = 24, blast = 6, hull = 6, size = 2.2 },
-			{ name = "Petal Turn", desc = "A full spin that throws foes back.", kind = "nova", cd = 10, radius = 13, damage = 22, knock = 70 },
+			{ name = "Ash Bones", desc = "Seven spears of pale bone.", kind = "projectile", cd = 9, speed = 160, damage = 11, count = 7, spread = 0.1, maxHits = 3, blast = 2.5, hull = 5, size = 0.8, look = "arrow" },
+			{ name = "Heavy Gravity", desc = "Everything in the circle suddenly weighs far too much.", kind = "zone", cd = 15, radius = 15, duration = 4, damage = 8, gather = 25, slow = 0.35, reach = 50 },
 		},
+		ultimate = { name = "Dimension Shift", desc = "The deck becomes another world, and that world falls on them.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "zone", follow = true, radius = 26, duration = 4, damage = 6, slow = 0.4, mark = 1.15 },
+			{ after = 0.9, kind = "nova", radius = 26, damage = 14, gather = 50 },
+			{ after = 1.1, kind = "nova", radius = 26, damage = 40, stun = 0.8 },
+		} },
 	},
 	-- SPIRIT BLADES -----------------------------------------------------------
 	{
-		id = "Ilse", name = "Ilse Thorne", title = "Glass Warden", faction = "Lantern", health = 115, speed = 16,
-		color = rgb(150, 235, 220), basic = { damage = 17, range = 10, angle = 110 },
+		id = "Ishita", name = "Ishita", title = "Lantern Archer", faction = "Lantern", tier = 1, health = 95, speed = 18,
+		color = rgb(110, 170, 255), element = "light",
+		passive = { name = "Long Sight", desc = "Hits from 25 studs or more do 20% extra.", kind = "distance", min = 25, mult = 1.2 },
+		basic = { name = "Spirit Arrows", kind = "projectile", damage = 7, speed = 190, blast = 1.5, hull = 1, size = 0.5, life = 0.35, look = "arrow" },
+		finisher = { name = "Split Arrow", kind = "projectile", damage = 8, speed = 190, count = 3, spread = 0.07, maxHits = 2, blast = 2, hull = 2, size = 0.7, life = 0.35, look = "arrow" },
 		abilities = {
-			{ name = "Shatterline", desc = "The greatsword breaks into flying glass.", kind = "projectile", cd = 8, speed = 140, damage = 14, count = 3, spread = 0.09, blast = 4, hull = 7, size = 1.2 },
-			{ name = "Clear Verdict", desc = "One huge cleaving stroke.", kind = "slash", cd = 12, damage = 42, range = 17, angle = 90, knock = 35 },
+			{ name = "Full Draw", desc = "Hold, breathe, and put one arrow through anything.", kind = "projectile", cd = 8, windup = 0.4, speed = 280, damage = 30, blast = 3, hull = 12, size = 1.2, life = 1, look = "arrow" },
+			{ name = "Flash Step", desc = "Glide to a better angle in a flash of light.", kind = "blink", cd = 8, distance = 32, damage = 8, radius = 7 },
 		},
+		ultimate = { name = "Licht Regen", desc = "It rains light: volley after volley of arrows.", kind = "sequence", windup = 0.6, steps = {
+			{ kind = "projectile", speed = 200, damage = 8, count = 7, spread = 0.07, maxHits = 2, blast = 3, hull = 2, size = 0.7, look = "arrow" },
+			{ after = 0.25, kind = "projectile", speed = 200, damage = 8, count = 7, spread = 0.07, maxHits = 2, blast = 3, hull = 2, size = 0.7, look = "arrow" },
+			{ after = 0.25, kind = "projectile", speed = 200, damage = 8, count = 7, spread = 0.07, maxHits = 2, blast = 3, hull = 2, size = 0.7, look = "arrow" },
+			{ after = 0.5, kind = "projectile", speed = 260, damage = 30, blast = 8, hull = 20, size = 2.2, stun = 0.6, look = "arrow" },
+		} },
 	},
 	{
-		id = "Caspian", name = "Caspian Rook", title = "Twin Forks", faction = "Lantern", health = 95, speed = 19,
-		color = rgb(110, 170, 255), basic = { damage = 11, range = 8, angle = 130 },
+		id = "Rulia", name = "Rulia", title = "Frost Warden", faction = "Lantern", tier = 2, health = 110, speed = 16,
+		color = rgb(170, 230, 255), element = "ice",
+		passive = { name = "Frostbite", desc = "Slowed or stunned enemies take 25% more from her.", kind = "brittle", mult = 1.25 },
+		basic = { name = "Rime Edge", kind = "slash", damage = 9, range = 10, angle = 110 },
+		finisher = { name = "White Sword", kind = "slash", damage = 19, range = 12, angle = 70, slow = 0.5 },
 		abilities = {
-			{ name = "Overtone", desc = "Ring both blades. The note stuns.", kind = "nova", cd = 11, radius = 15, damage = 16, stun = 1.5 },
-			{ name = "Half Step", desc = "Slip through the space between two notes.", kind = "blink", cd = 7, distance = 34, damage = 18, radius = 8 },
+			{ name = "White Ripple", desc = "A wave of ice rolls out ahead of her and slows everyone.", kind = "slash", cd = 9, windup = 0.25, damage = 20, range = 26, angle = 45, slow = 0.4 },
+			{ name = "White Moon", desc = "Trace a circle. The air inside it freezes solid.", kind = "sequence", cd = 13, steps = {
+				{ kind = "nova", radius = 14, damage = 6, slow = 0.4 },
+				{ after = 0.7, kind = "nova", radius = 14, damage = 22, stun = 1 },
+			} },
 		},
+		ultimate = { name = "Absolute Zero", desc = "The coldest night at sea spreads out from her blade.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "zone", follow = true, radius = 22, duration = 5, damage = 6, slow = 0.4 },
+			{ after = 1, kind = "nova", radius = 22, damage = 14, slow = 0.3 },
+			{ after = 1, kind = "nova", radius = 22, damage = 32, stun = 1.2 },
+		} },
 	},
 	{
-		id = "Edda", name = "Edda Vane", title = "Candle Saint", faction = "Lantern", health = 100, speed = 16,
-		color = rgb(255, 214, 130), basic = { damage = 13, range = 8, angle = 100 },
+		id = "Ichiko", name = "Ichiko", title = "Grave Cleaver", faction = "Lantern", tier = 3, health = 140, speed = 16,
+		color = rgb(120, 110, 200), element = "shadow",
+		passive = { name = "Hollow Instinct", desc = "Each hit in a row adds 5% damage, up to 25%.", kind = "momentum", step = 0.05, max = 5, window = 4 },
+		basic = { name = "Cleaver Swings", kind = "slash", damage = 10, range = 10, angle = 110 },
+		finisher = { name = "Down Through", kind = "slash", damage = 24, range = 12, angle = 60, knock = 50 },
 		abilities = {
-			{ name = "Vigil", desc = "Light a ring of candles that heals your crew.", kind = "zone", cd = 16, radius = 13, duration = 7, damage = 0, heal = 8 },
-			{ name = "Hot Wax", desc = "Molten wax that hardens round the feet.", kind = "projectile", cd = 8, speed = 120, gravity = 30, damage = 18, blast = 8, hull = 5, slow = 0.4, size = 1.4 },
+			{ name = "Getsuka Tensho", desc = "Throw the swing itself: a dark crescent that cuts hulls too.", kind = "projectile", cd = 8, windup = 0.25, speed = 130, damage = 28, blast = 6, hull = 22, knock = 40, size = 3.6, look = "crescent" },
+			{ name = "Straight Through", desc = "No plan. He charges, blade first.", kind = "dash", cd = 9, power = 120, damage = 22, radius = 8, knock = 30 },
 		},
+		ultimate = { name = "Bantai", desc = "Release the blade: faster, longer, and one last huge crescent.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "nova", radius = 14, damage = 14, knock = 50 },
+			{ kind = "empower", duration = 7, mult = 1.4, reach = 1.4, speed = 1.35 },
+			{ after = 0.7, kind = "projectile", speed = 140, damage = 38, blast = 10, hull = 34, knock = 80, size = 6, look = "crescent" },
+		} },
 	},
 	{
-		id = "Bram", name = "Bram Oakes", title = "Toll Bearer", faction = "Lantern", health = 145, speed = 14,
-		color = rgb(222, 150, 60), basic = { damage = 19, range = 8, angle = 90 },
+		id = "Aizel", name = "Aizel", title = "Perfect Liar", faction = "Lantern", tier = 4, health = 110, speed = 17,
+		color = rgb(255, 214, 130), element = "mirage",
+		passive = { name = "According to Plan", desc = "An ability that hits two or more enemies takes 3s off both cooldowns.", kind = "proof", hits = 2, refund = 3 },
+		basic = { name = "Unhurried Cuts", kind = "slash", damage = 8, range = 10, angle = 100 },
+		finisher = { name = "Already Cut", kind = "slash", damage = 19, range = 13, angle = 50, mark = 1.15 },
 		abilities = {
-			{ name = "Low Toll", desc = "Bell-hammer shockwave along the ground.", kind = "slash", cd = 9, damage = 28, range = 22, angle = 45, knock = 55, stun = 0.6 },
-			{ name = "Last Rites", desc = "Shield nearby crewmates with a held note.", kind = "buff", cd = 18, duration = 6, speed = 1.1, armor = 0.5, radius = 22 },
+			{ name = "Black Coffin", desc = "A box of dark gravity closes around them.", kind = "sequence", cd = 10, windup = 0.3, steps = {
+				{ kind = "nova", ahead = 16, radius = 12, damage = 10, slow = 0.4, element = "coffin" },
+				{ after = 0.5, kind = "nova", ahead = 16, radius = 12, damage = 18, element = "coffin" },
+			} },
+			{ name = "Shattered Illusion", desc = "They struck a mirage. He is already behind them.", kind = "guard", cd = 12, duration = 1.2, behind = true, reply = { radius = 9, damage = 24, stun = 0.7 } },
 		},
+		ultimate = { name = "Complete Hypnosis", desc = "Nothing they see is real: enemies falter and hurt, his crew mends.", kind = "zone", windup = 0.7, follow = true, radius = 24, duration = 7, damage = 8, slow = 0.5, mark = 1.2, heal = 6 },
 	},
 	-- SORCERERS ---------------------------------------------------------------
 	{
-		id = "Odile", name = "Prof. Odile Marsh", title = "Chalk Geometer", faction = "Knot", health = 95, speed = 16,
-		color = rgb(240, 240, 250), basic = { damage = 12, range = 9, angle = 90 },
+		id = "Itatori", name = "Itatori", title = "Bare-Knuckle Sorcerer", faction = "Knot", tier = 1, health = 120, speed = 18,
+		color = rgb(250, 205, 80), element = "impact",
+		passive = { name = "Cursed Energy", desc = "Regular hits build cursed energy (5 at most). His next ability hit spends it for 4 damage each.", kind = "debt", each = 4, max = 5, window = 8 },
+		basic = { name = "Knuckle Work", kind = "slash", damage = 8, range = 7, angle = 100 },
+		finisher = { name = "Divergent Fist", kind = "sequence", damage = 20, steps = {
+			{ kind = "slash", damage = 10, range = 8, angle = 80 },
+			{ after = 0.3, kind = "nova", ahead = 5, radius = 7, damage = 10, knock = 50 },
+		} },
 		abilities = {
-			{ name = "Proof by Circle", desc = "Whatever stands in the circle is wrong.", kind = "zone", cd = 12, radius = 14, duration = 5, damage = 9, slow = 0.7, reach = 70 },
-			{ name = "Straight Line", desc = "The shortest path to someone's ribs.", kind = "projectile", cd = 7, speed = 240, damage = 30, blast = 3, hull = 10, size = 0.8 },
+			{ name = "Shoulder Rush", desc = "Faster than anyone his size should be.", kind = "dash", cd = 7, power = 110, damage = 18, radius = 7, stun = 0.4 },
+			{ name = "Deck Breaker", desc = "Punch the deck. Heals him for each foe hit.", kind = "nova", cd = 13, radius = 14, damage = 20, leech = 12 },
 		},
+		ultimate = { name = "Black Flash", desc = "Four body blows, then one that lands a heartbeat early and cracks the air.", kind = "sequence", windup = 0.5, steps = {
+			{ kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.2, kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.2, kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.2, kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.45, kind = "nova", ahead = 6, radius = 11, damage = 36, knock = 110 },
+		} },
 	},
 	{
-		id = "Teo", name = "Teo Varga", title = "Debt Collector", faction = "Knot", health = 110, speed = 17,
-		color = rgb(250, 205, 80), basic = { damage = 14, range = 8, angle = 100 },
+		id = "Mezumi", name = "Mezumi", title = "Shadow Keeper", faction = "Knot", tier = 2, health = 100, speed = 17,
+		color = rgb(130, 140, 255), element = "shadow",
+		passive = { name = "Ten Shadows", desc = "Every fourth hit, a shadow jumps to another enemy close by for 10.", kind = "static", every = 4, damage = 10, radius = 14 },
+		basic = { name = "Shadow Staff", kind = "slash", damage = 7, range = 9, angle = 100 },
+		finisher = { name = "Toad", kind = "slash", damage = 17, range = 16, angle = 40, pull = 45 },
 		abilities = {
-			{ name = "Small Change", desc = "Flick a handful of cursed coins.", kind = "projectile", cd = 6, speed = 160, damage = 9, count = 6, spread = 0.1, blast = 2.5, hull = 3, size = 0.5 },
-			{ name = "Compound Interest", desc = "Call it in. Heals you for each foe hit.", kind = "nova", cd = 13, radius = 15, damage = 26, leech = 14 },
+			{ name = "Divine Dogs", desc = "Two shadow hounds hunt down whoever is closest.", kind = "projectile", cd = 10, speed = 70, damage = 15, count = 2, spread = 0.5, homing = 3.5, blast = 5, hull = 6, size = 1.8, life = 2.5, look = "hound" },
+			{ name = "Nue", desc = "A great storm bird carries him up and crashes down.", kind = "sequence", cd = 11, steps = {
+				{ kind = "dash", power = 60, up = 80, damage = 8, radius = 8 },
+				{ after = 0.8, kind = "nova", radius = 12, damage = 18, stun = 0.4, element = "lightning" },
+			} },
 		},
+		ultimate = { name = "Chimera Shadow Garden", desc = "The deck turns to shadow and everything in it gets loose.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "zone", follow = true, radius = 22, duration = 5, damage = 6, slow = 0.55 },
+			{ kind = "projectile", speed = 70, damage = 11, count = 4, spread = 0.7, homing = 4, maxHits = 2, blast = 5, hull = 6, size = 1.8, life = 2.5, look = "hound" },
+			{ after = 1.4, kind = "projectile", speed = 60, damage = 32, homing = 3, blast = 10, hull = 26, knock = 70, size = 4.5, life = 2.5, look = "hound" },
+		} },
 	},
 	{
-		id = "Wren", name = "Wren Achterberg", title = "Mirror Thief", faction = "Knot", health = 90, speed = 19,
-		color = rgb(170, 225, 255), basic = { damage = 12, range = 7, angle = 120 },
+		id = "Gozo", name = "Gozo", title = "Professor of Distance", faction = "Knot", tier = 3, health = 100, speed = 17,
+		color = rgb(240, 240, 250), element = "space",
+		passive = { name = "Infinity", desc = "Every 10s, one hit gets closer and closer and never arrives.", kind = "evade", every = 10 },
+		basic = { name = "Idle Taps", kind = "slash", damage = 7, range = 14, angle = 35 },
+		finisher = { name = "Close Quarters", kind = "slash", damage = 17, range = 15, angle = 45, mark = 1.2 },
 		abilities = {
-			{ name = "Through the Glass", desc = "Step into one mirror and out of another.", kind = "blink", cd = 6, distance = 42, damage = 12, radius = 7 },
-			{ name = "Seven Years", desc = "Throw a fan of unlucky shards.", kind = "projectile", cd = 9, speed = 150, damage = 10, count = 7, spread = 0.11, blast = 2.5, hull = 3, size = 0.6 },
+			{ name = "Blue", desc = "Pick a point. Everything nearby is pulled into it.", kind = "nova", cd = 9, windup = 0.25, ahead = 18, radius = 17, damage = 16, gather = 70 },
+			{ name = "Red", desc = "The opposite, and much ruder.", kind = "nova", cd = 11, windup = 0.25, ahead = 8, radius = 14, damage = 22, knock = 110 },
 		},
+		ultimate = { name = "Hollow Purple", desc = "Blue and Red in the same place. Space gives way in a line.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "nova", ahead = 14, radius = 18, damage = 10, gather = 65 },
+			{ after = 0.6, kind = "projectile", speed = 150, damage = 50, blast = 12, hull = 40, knock = 90, size = 5, life = 0.6 },
+		} },
 	},
 	{
-		id = "Dusk", name = "Dusk Ibarra", title = "Storm Bottler", faction = "Knot", health = 100, speed = 17,
-		color = rgb(130, 140, 255), basic = { damage = 12, range = 8, angle = 100 },
+		id = "Sukuma", name = "Sukuma", title = "King of Cuts", faction = "Knot", tier = 4, health = 105, speed = 19,
+		color = rgb(230, 70, 80), element = "cut",
+		passive = { name = "Lingering Cuts", desc = "Regular hits keep cutting: 2 damage a second for 3s.", kind = "bleed", damage = 2, ticks = 3 },
+		basic = { name = "Idle Cuts", kind = "slash", damage = 7, range = 11, angle = 125 },
+		finisher = { name = "Cleave", kind = "slash", damage = 18, range = 16, angle = 80 },
 		abilities = {
-			{ name = "Uncork", desc = "Lob a bottled squall. Very bad for ships.", kind = "projectile", cd = 10, speed = 110, gravity = 65, damage = 26, blast = 13, hull = 28, size = 1.6 },
-			{ name = "Popped Cork", desc = "Ride the recoil skyward.", kind = "dash", cd = 7, power = 60, up = 75, damage = 16, radius = 9 },
+			{ name = "Dismantle", desc = "Two long cuts, crossed, that nobody sees coming.", kind = "sequence", cd = 8, steps = {
+				{ kind = "slash", damage = 15, range = 30, angle = 18 },
+				{ after = 0.2, kind = "slash", damage = 15, range = 24, angle = 60 },
+			} },
+			{ name = "Fire Arrow", desc = "Draw out a burning arrow and let it fly. Terrible for ships.", kind = "projectile", cd = 13, windup = 0.45, speed = 150, damage = 30, blast = 11, hull = 28, size = 1.8, look = "arrow", element = "fire" },
 		},
+		ultimate = { name = "Malevolent Shrine", desc = "Everything around him is cut, and cut, and cut again.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.5, kind = "nova", radius = 24, damage = 26, knock = 50 },
+		} },
 	},
 }
 

@@ -63,6 +63,9 @@ local function act(slot)
 		end
 	elseif not st then
 		local dir = aimDirection(root.Position)
+		if slot == 3 and (player:GetAttribute("Ult") or 0) < 100 then
+			return
+		end
 		if slot == 0 or (player:GetAttribute("Ready" .. slot) or 0) <= workspace:GetServerTimeNow() then
 			local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
 			if hum and hum.FloorMaterial ~= Enum.Material.Air then -- turn to face the attack
@@ -89,6 +92,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		act(1)
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonR1 then
 		act(2)
+	elseif k == Enum.KeyCode.F or k == Enum.KeyCode.ButtonL2 then
+		act(3)
 	elseif k == Enum.KeyCode.G or k == Enum.KeyCode.ButtonB then
 		if player:GetAttribute("Station") then
 			Remotes.LeaveStation:FireServer()
@@ -109,6 +114,8 @@ end)
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	if prompt.Name == "Shipwright" then
 		Hud.openShop()
+	elseif prompt.Name == "Recruiter" then
+		Menu.show()
 	end
 end)
 

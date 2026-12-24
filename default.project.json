@@ -24,6 +24,7 @@
       "Remotes": {
         "$className": "Folder",
         "ChooseCharacter": { "$className": "RemoteFunction" },
+        "Unlock": { "$className": "RemoteFunction" },
         "UseAbility": { "$className": "RemoteEvent" },
         "Drop": { "$className": "RemoteEvent" },
         "LeaveStation": { "$className": "RemoteEvent" },

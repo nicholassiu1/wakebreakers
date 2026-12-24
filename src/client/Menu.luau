@@ -3,6 +3,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Characters = require(RS.Shared.Characters)
+local Config = require(RS.Shared.Config)
 local Costume = require(RS.Shared.Costume)
 local UI = require(script.Parent.UI)
 
@@ -35,12 +36,12 @@ UI.text("Pick a crew. Find the X. Get the chest home before someone else does.",
 local detail = UI.frame({ Size = U(0.3, 0.88), Position = U(0.675, 0.06) }, gui)
 UI.round(detail, 16, UI.line)
 local bigView: any, bigModel: any = nil, nil
-local nameText = UI.text("", 34, { Size = U(0.9, 0.07), Position = U(0.05, 0.42), Font = UI.title }, detail)
-local titleText = UI.text("", 18, { Size = U(0.9, 0.04), Position = U(0.05, 0.49), TextColor3 = UI.gold }, detail)
-local statText = UI.text("", 16, { Size = U(0.9, 0.035), Position = U(0.05, 0.535), TextColor3 = UI.dim }, detail)
+local nameText = UI.text("", 34, { Size = U(0.9, 0.055), Position = U(0.05, 0.275), Font = UI.title }, detail)
+local titleText = UI.text("", 18, { Size = U(0.9, 0.04), Position = U(0.05, 0.328), TextColor3 = UI.gold }, detail)
+local statText = UI.text("", 16, { Size = U(0.9, 0.03), Position = U(0.05, 0.368), TextColor3 = UI.dim }, detail)
 local abilityText = {}
-for i = 1, 2 do
-	local box = UI.frame({ Size = U(0.9, 0.13), Position = U(0.05, 0.585 + (i - 1) * 0.14), BackgroundColor3 = UI.ink }, detail)
+for i = 1, 5 do
+	local box = UI.frame({ Size = U(0.9, 0.087), Position = U(0.05, 0.405 + (i - 1) * 0.093), BackgroundColor3 = UI.ink }, detail)
 	UI.round(box, 10)
 	abilityText[i] = {
 		UI.text("", 19, { Size = U(0.92, 0.36), Position = U(0.04, 0.08), Font = UI.title, TextXAlignment = Enum.TextXAlignment.Left }, box),
@@ -48,33 +49,53 @@ for i = 1, 2 do
 	}
 end
 local go = UI.button("Set sail", 26, { Size = U(0.9, 0.085), Position = U(0.05, 0.875) }, detail)
+local purse = UI.text("", 22, { Size = U(0.25, 0.05), Position = U(0.42, 0.05), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = Enum.TextXAlignment.Right }, gui)
 local errorText = UI.text("", 15, { Size = U(0.9, 0.03), Position = U(0.05, 0.962), TextColor3 = UI.gold }, detail)
+
+-- What this character still costs us; 0 when it is ours.
+local function price(def)
+	return if player:GetAttribute("Owns_" .. def.id) then 0 else Config.Unlocks[def.tier]
+end
+
+local function berries()
+	local stats = player:FindFirstChild("leaderstats")
+	local b = stats and stats:FindFirstChild("Berries")
+	return if b then b.Value else 0
+end
+
+local function goText()
+	local cost = price(Characters.ById[selected])
+	return if cost > 0 then "Unlock for " .. cost .. " Berries" else "Set sail"
+end
 
 local function refresh()
 	local def = Characters.ById[selected]
 	nameText.Text = def.name
 	titleText.Text = def.title .. "  /  " .. Characters.FactionById[def.faction].name
 	statText.Text = def.health .. " health   " .. def.speed .. " speed   " .. def.basic.damage .. " attack"
-	for i, key in { "Q", "R" } do
-		local ab = def.abilities[i]
-		abilityText[i][1].Text = key .. "  " .. ab.name .. "  (" .. ab.cd .. "s)"
+	go.Text = goText()
+	purse.Text = berries() .. " Berries"
+	local q, r = def.abilities[1], def.abilities[2]
+	for i, row in {
+		{ "Passive  " .. def.passive.name, def.passive.desc },
+		{ "Click  " .. def.basic.name, "Three hits, then the finisher: " .. def.finisher.name .. "." },
+		{ "Q  " .. q.name .. "  (" .. q.cd .. "s)", q.desc },
+		{ "R  " .. r.name .. "  (" .. r.cd .. "s)", r.desc },
+		{ "F  " .. def.ultimate.name .. "  (ultimate)", def.ultimate.desc },
+	} do
+		abilityText[i][1].Text, abilityText[i][2].Text = row[1], row[2]
 		abilityText[i][1].TextColor3 = def.color
-		abilityText[i][2].Text = ab.desc
 	end
 	if bigView then
 		bigView:Destroy()
 	end
-	bigView, bigModel = viewport(selected, { Size = U(1, 0.42), BackgroundTransparency = 1 }, detail, 15)
-	local taken = {}
-	for _, p in Players:GetPlayers() do
-		if p ~= player then
-			taken[p:GetAttribute("Character") or ""] = p.DisplayName
-		end
-	end
+	bigView, bigModel = viewport(selected, { Size = U(1, 0.27), BackgroundTransparency = 1 }, detail, 15)
 	for id, c in cards do
 		c.stroke.Color = if id == selected then UI.gold else UI.line
-		c.label.Text = if taken[id] then "Taken" else Characters.ById[id].name
-		c.view.ImageTransparency = if taken[id] then 0.65 else 0
+		local cost = price(Characters.ById[id])
+		c.label.Text = if cost > 0 then cost .. " Berries" else Characters.ById[id].name
+		c.label.TextColor3 = if cost > 0 then UI.gold else UI.paper
+		c.view.ImageTransparency = if cost > 0 then 0.5 else 0
 	end
 end
 
@@ -109,12 +130,26 @@ function Menu.show()
 	refresh()
 end
 
+player.AttributeChanged:Connect(function(name)
+	if Menu.open and name:sub(1, 5) == "Owns_" then -- a save loaded, or we just bought someone
+		refresh()
+	end
+end)
+
 go.Activated:Connect(function()
+	if price(Characters.ById[selected]) > 0 then
+		local ok, bought, why = pcall(function()
+			return RS.Remotes.Unlock:InvokeServer(selected)
+		end)
+		errorText.Text = if not ok then "Could not reach the server" elseif bought then "Unlocked!" else why or ""
+		refresh()
+		return
+	end
 	go.Text = "Boarding..."
 	local ok, success, why = pcall(function()
 		return RS.Remotes.ChooseCharacter:InvokeServer(selected)
 	end)
-	go.Text = "Set sail"
+	go.Text = goText()
 	if ok and success then
 		Menu.open = false
 		gui.Enabled = false

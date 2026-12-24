@@ -116,21 +116,26 @@
           <string name="Name">Recall</string>
         </Properties>
       </Item>
-      <Item class="RemoteEvent" referent="17">
+      <Item class="RemoteFunction" referent="17">
+        <Properties>
+          <string name="Name">Unlock</string>
+        </Properties>
+      </Item>
+      <Item class="RemoteEvent" referent="18">
         <Properties>
           <string name="Name">UseAbility</string>
         </Properties>
       </Item>
     </Item>
-    <Item class="Folder" referent="18">
+    <Item class="Folder" referent="19">
       <Properties>
         <string name="Name">Shared</string>
       </Properties>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">Characters</string>
-          <string name="Source"><![CDATA[-- The cast: 4 crews x 4 originals. Abilities are data, run by server/Combat.luau.
--- Ability kinds: slash, projectile, dash, nova, zone, buff, repair, blink
+          <string name="Source"><![CDATA[-- The cast: 4 crews x 4 characters. Moves are data, run by server/Combat.luau.
+-- Move kinds: slash, projectile, dash, nova, zone, buff, repair, blink, guard, empower, sequence
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
@@ -145,7 +150,7 @@ Characters.Factions = {
 	},
 	{
 		id = "Reedshade", name = "Reedshade Clan", tag = "Ninja",
-		blurb = "Marsh spies who learned to run on water and never stopped.",
+		blurb = "Marsh ninja who learned to run on water and never stopped.",
 		color = rgb(108, 158, 74), sail = rgb(58, 78, 62), hull = rgb(58, 52, 46), brick = "Bright green",
 	},
 	{
@@ -160,138 +165,294 @@ Characters.Factions = {
 	},
 }
 
+-- Each crew's list runs from free (tier 1) to most expensive (tier 4); prices are in Config.Unlocks.
+-- Kit: passive, regular attack (three hits), finisher (the fourth), abilities on Q and R, ultimate on F.
+-- `element` picks the effect style in client/Effects.luau, and `look` the shape of a shot.
+-- Any move may have `windup` (seconds before it lands). `sequence` steps wait `after` seconds first.
 Characters.List = {
 	-- PIRATES -----------------------------------------------------------------
 	{
-		id = "Juno", name = "Juno Brasswick", title = "Diver Captain", faction = "Rustwake", health = 120, speed = 16,
-		color = rgb(230, 160, 60), basic = { damage = 14, range = 8, angle = 110 },
+		id = "Sanzi", name = "Sanzi", title = "Galley Kicker", faction = "Rustwake", tier = 1, health = 120, speed = 17,
+		color = rgb(255, 110, 50), element = "fire",
+		passive = { name = "Hot Legs", desc = "For 3s after an ability, his kicks burn 35% hotter.", kind = "afterburn", mult = 1.35, duration = 3 },
+		basic = { name = "Steam Kicks", kind = "slash", damage = 8, range = 8, angle = 100 },
+		finisher = { name = "Collier", kind = "slash", damage = 20, range = 9, angle = 80, knock = 50 },
 		abilities = {
-			{ name = "Drag Anchor", desc = "Throw a chained anchor that hauls enemies to you.", kind = "projectile", cd = 7, speed = 130, damage = 18, blast = 5, hull = 12, pull = 70, size = 1.6 },
-			{ name = "Pressure Drop", desc = "Vent the diving rig in a crushing burst.", kind = "nova", cd = 13, radius = 17, damage = 32, knock = 60 },
+			{ name = "Mouton Shot", desc = "A flying kick that scalds everyone in the way.", kind = "dash", cd = 7, power = 105, damage = 20, radius = 7 },
+			{ name = "Concasse", desc = "Vault up and drop a burning heel on the deck.", kind = "sequence", cd = 11, steps = {
+				{ kind = "dash", power = 40, up = 80, damage = 6, radius = 6 },
+				{ after = 0.75, kind = "nova", radius = 13, damage = 22, knock = 35 },
+			} },
 		},
+		ultimate = { name = "Devil Leg", desc = "His legs glow white hot: 6s of faster, longer, harder kicks.", kind = "empower", windup = 0.5, duration = 6, mult = 1.5, reach = 1.35, speed = 1.3 },
 	},
 	{
-		id = "Tobiah", name = "Tobiah Crane", title = "Boiler Stoker", faction = "Rustwake", health = 130, speed = 15,
-		color = rgb(255, 110, 50), basic = { damage = 16, range = 7, angle = 100 },
+		id = "Zoko", name = "Zoko", title = "Three-Blade Rigger", faction = "Rustwake", tier = 2, health = 105, speed = 18,
+		color = rgb(120, 215, 240), element = "blade",
+		passive = { name = "Nothing Happened", desc = "He never turns his back: 20% less damage from attackers in front.", kind = "front", mult = 0.8 },
+		basic = { name = "Three Sword Style", kind = "slash", damage = 7, range = 10, angle = 125 },
+		finisher = { name = "Tiger Trap", kind = "slash", damage = 18, range = 14, angle = 100 },
 		abilities = {
-			{ name = "Full Steam", desc = "Burst forward, scalding anyone in the way.", kind = "dash", cd = 6, power = 105, damage = 22, radius = 7 },
-			{ name = "Scald Cloud", desc = "Leave a cloud of boiling steam.", kind = "zone", cd = 14, radius = 13, duration = 6, damage = 7, slow = 0.7 },
+			{ name = "Pound Phoenix", desc = "Three blades, three flying cuts. They bite into hulls.", kind = "projectile", cd = 9, speed = 120, damage = 13, count = 3, spread = 0.12, maxHits = 2, blast = 3.5, hull = 9, size = 2.4, look = "crescent" },
+			{ name = "Dragon Twister", desc = "Spin all three blades into a whirlwind.", kind = "sequence", cd = 12, steps = {
+				{ kind = "nova", radius = 12, damage = 9, gather = 35 },
+				{ after = 0.35, kind = "nova", radius = 13, damage = 18, knock = 75 },
+			} },
 		},
+		ultimate = { name = "Three Thousand Worlds", desc = "One stance, one breath, then straight through everyone.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "slash", damage = 18, range = 26, angle = 60 },
+			{ after = 0.35, kind = "dash", power = 150, damage = 24, radius = 9 },
+			{ after = 0.5, kind = "slash", damage = 30, range = 30, angle = 140, knock = 80 },
+		} },
 	},
 	{
-		id = "Perpetua", name = "Perpetua Gale", title = "Kite Rigger", faction = "Rustwake", health = 95, speed = 18,
-		color = rgb(120, 215, 240), basic = { damage = 11, range = 9, angle = 120 },
+		id = "Duffy", name = "Duffy", title = "Rubber Captain", faction = "Rustwake", tier = 3, health = 120, speed = 16,
+		color = rgb(230, 160, 60), element = "spring",
+		passive = { name = "Rubber Body", desc = "Knockback and pulls move him half as far.", kind = "grounded", mult = 0.5 },
+		basic = { name = "Pistol", kind = "slash", damage = 8, range = 17, angle = 40 },
+		finisher = { name = "Bazooka", kind = "slash", damage = 19, range = 21, angle = 45, knock = 60 },
 		abilities = {
-			{ name = "Updraft", desc = "Catch the wind and launch high.", kind = "dash", cd = 6, power = 55, up = 85, damage = 10, radius = 8 },
-			{ name = "Crosswind", desc = "A gale that sweeps decks clear.", kind = "slash", cd = 10, damage = 18, range = 26, angle = 70, knock = 95 },
+			{ name = "Rocket", desc = "An arm stretches across the deck and hauls someone back.", kind = "projectile", cd = 8, speed = 140, damage = 18, blast = 4, hull = 8, pull = 75, size = 1.8, look = "fist" },
+			{ name = "Balloon", desc = "Swell up, then let it all go.", kind = "nova", cd = 13, windup = 0.35, radius = 17, damage = 28, knock = 60 },
 		},
+		ultimate = { name = "Gatling", desc = "A storm of stretching fists, then one the size of a door.", kind = "sequence", windup = 0.6, steps = {
+			{ kind = "projectile", speed = 150, damage = 7, count = 5, spread = 0.09, maxHits = 2, blast = 3, hull = 3, size = 1.4, life = 0.3, look = "fist" },
+			{ after = 0.2, kind = "projectile", speed = 150, damage = 7, count = 5, spread = 0.09, maxHits = 2, blast = 3, hull = 3, size = 1.4, life = 0.3, look = "fist" },
+			{ after = 0.2, kind = "projectile", speed = 150, damage = 7, count = 5, spread = 0.09, maxHits = 2, blast = 3, hull = 3, size = 1.4, life = 0.3, look = "fist" },
+			{ after = 0.5, kind = "projectile", speed = 130, damage = 34, blast = 9, hull = 30, knock = 100, size = 5, life = 0.5, look = "fist" },
+		} },
 	},
 	{
-		id = "Nils", name = "Old Nils Barnacle", title = "Shipwright", faction = "Rustwake", health = 125, speed = 15,
-		color = rgb(190, 200, 120), basic = { damage = 17, range = 7, angle = 95 },
+		id = "Shangs", name = "Shangs", title = "Red Captain", faction = "Rustwake", tier = 4, health = 135, speed = 16,
+		color = rgb(226, 70, 62), element = "will",
+		passive = { name = "Emperor's Shade", desc = "Crewmates near him take 12% less damage.", kind = "aura", mult = 0.88, radius = 20 },
+		basic = { name = "One-Handed Sabre", kind = "slash", damage = 10, range = 9, angle = 95 },
+		finisher = { name = "Captain's Point", kind = "slash", damage = 24, range = 13, angle = 40, stun = 0.4 },
 		abilities = {
-			{ name = "Patch Job", desc = "Seal a leak and pump out water from any deck you stand on.", kind = "repair", cd = 16, leaks = 1, water = 25, heal = 20, radius = 16 },
-			{ name = "Hammerfall", desc = "Slam the deck and stagger everyone near.", kind = "nova", cd = 12, radius = 14, damage = 28, stun = 1.2 },
+			{ name = "Divine Departure", desc = "One calm cut that crosses the whole deck.", kind = "slash", cd = 9, windup = 0.3, damage = 32, range = 26, angle = 55, knock = 45 },
+			{ name = "Glare", desc = "He looks at them. Their knees go.", kind = "nova", cd = 14, windup = 0.35, radius = 20, damage = 8, stun = 1.3 },
 		},
+		ultimate = { name = "Conqueror's Will", desc = "Sheer will: enemies drop, the crew rallies, the leaks close.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "nova", radius = 34, damage = 30, stun = 1.8 },
+			{ kind = "buff", duration = 7, speed = 1.25, armor = 0.65, regen = 5, radius = 34 },
+			{ kind = "repair", leaks = 2, water = 40, heal = 20, radius = 34 },
+		} },
 	},
 	-- NINJA -------------------------------------------------------------------
 	{
-		id = "Isao", name = "Isao Fen", title = "Heron Spear", faction = "Reedshade", health = 100, speed = 19,
-		color = rgb(200, 225, 235), basic = { damage = 13, range = 11, angle = 50 },
+		id = "Narudo", name = "Narudo", title = "Loudest Ninja Afloat", faction = "Reedshade", tier = 1, health = 115, speed = 18,
+		color = rgb(255, 160, 60), element = "wind",
+		passive = { name = "Never Give Up", desc = "Below 40% health he hits 20% harder and runs faster.", kind = "grit", below = 0.4, mult = 1.2, speed = 1.2 },
+		basic = { name = "Scrappy Swings", kind = "slash", damage = 7, range = 8, angle = 140 },
+		finisher = { name = "Uppercut", kind = "slash", damage = 18, range = 10, angle = 60, slow = 0.6 },
 		abilities = {
-			{ name = "Heron Lunge", desc = "Strike from far away in one stride.", kind = "dash", cd = 5, power = 120, damage = 24, radius = 6 },
-			{ name = "Quill Volley", desc = "Five feather needles in a fan.", kind = "projectile", cd = 8, speed = 170, damage = 11, count = 5, spread = 0.12, blast = 2.5, hull = 2, size = 0.5 },
+			{ name = "Rasendan", desc = "Spin the wind into one hand and ram it home.", kind = "sequence", cd = 8, windup = 0.25, steps = {
+				{ kind = "dash", power = 95, damage = 8, radius = 6 },
+				{ after = 0.35, kind = "nova", ahead = 4, radius = 9, damage = 20, knock = 80 },
+			} },
+			{ name = "Shadow Clones", desc = "Three copies of him rush the nearest enemies.", kind = "projectile", cd = 11, speed = 60, damage = 11, count = 3, spread = 0.6, homing = 4, maxHits = 2, blast = 4, hull = 3, size = 1.6, life = 2.5, look = "double" },
 		},
+		ultimate = { name = "Tailed Beast Cloak", desc = "A roaring cloak of wild energy wraps around him.", kind = "sequence", windup = 0.6, steps = {
+			{ kind = "nova", radius = 18, damage = 20, knock = 80 },
+			{ kind = "empower", duration = 7, mult = 1.5, reach = 1.5, speed = 1.35 },
+			{ kind = "projectile", speed = 65, damage = 10, count = 5, spread = 0.5, homing = 4, maxHits = 2, blast = 4, hull = 4, size = 1.6, life = 2.5, look = "double" },
+		} },
 	},
 	{
-		id = "Mirei", name = "Mirei Usuba", title = "Moth Whisperer", faction = "Reedshade", health = 90, speed = 19,
-		color = rgb(196, 170, 230), basic = { damage = 12, range = 7, angle = 110 },
+		id = "Sazuke", name = "Sazuke", title = "Storm Heron", faction = "Reedshade", tier = 2, health = 100, speed = 19,
+		color = rgb(120, 190, 255), element = "lightning",
+		passive = { name = "Sharindan", desc = "He reads the opening: landing an ability takes 2s off the other one.", kind = "chain", refund = 2 },
+		basic = { name = "Sword Style", kind = "slash", damage = 8, range = 12, angle = 40 },
+		finisher = { name = "Lion Combo", kind = "slash", damage = 18, range = 11, angle = 180, slow = 0.6 },
 		abilities = {
-			{ name = "Dust Veil", desc = "Moth dust that chokes and slows.", kind = "zone", cd = 11, radius = 15, duration = 7, damage = 4, slow = 0.45, reach = 60 },
-			{ name = "Thousand Wings", desc = "Scatter into moths: run faster, take less damage.", kind = "buff", cd = 15, duration = 5, speed = 1.55, armor = 0.5 },
+			{ name = "Chitori", desc = "Lightning screams along the blade and he runs with it.", kind = "dash", cd = 7, power = 130, damage = 24, radius = 6, stun = 0.4 },
+			{ name = "Fireball Jutsu", desc = "Breathe a wide sheet of flame.", kind = "slash", cd = 9, windup = 0.25, damage = 20, range = 24, angle = 55, element = "fire", slow = 0.8 },
 		},
+		ultimate = { name = "Kirin", desc = "Call down the storm: lightning falls in a line, then all at once.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "nova", ahead = 8, radius = 9, damage = 16 },
+			{ after = 0.25, kind = "nova", ahead = 17, radius = 9, damage = 16 },
+			{ after = 0.25, kind = "nova", ahead = 26, radius = 10, damage = 18 },
+			{ after = 0.4, kind = "nova", ahead = 17, radius = 18, damage = 28, stun = 1 },
+		} },
 	},
 	{
-		id = "Goro", name = "Goro Tanuma", title = "Stone Lantern", faction = "Reedshade", health = 150, speed = 14,
-		color = rgb(150, 190, 120), basic = { damage = 18, range = 7, angle = 95 },
+		id = "Obido", name = "Obido", title = "Masked Drifter", faction = "Reedshade", tier = 3, health = 95, speed = 19,
+		color = rgb(170, 110, 220), element = "void",
+		passive = { name = "Half Elsewhere", desc = "Every ability leaves him 25% faster for 2.5s.", kind = "flutter", speed = 1.25, duration = 2.5 },
+		basic = { name = "Chain Work", kind = "slash", damage = 7, range = 11, angle = 110 },
+		finisher = { name = "Drag Under", kind = "slash", damage = 18, range = 12, angle = 60, pull = 45 },
 		abilities = {
-			{ name = "Lantern Hurl", desc = "Lob a burning stone lantern. Hurts ships.", kind = "projectile", cd = 9, speed = 105, gravity = 70, damage = 30, blast = 11, hull = 24, size = 2.4 },
-			{ name = "Garden Stance", desc = "Root down and shrug off blows.", kind = "buff", cd = 16, duration = 6, speed = 0.8, armor = 0.25, regen = 6 },
+			{ name = "Kamuri", desc = "Spiral out of one place and into another.", kind = "blink", cd = 8, distance = 40, damage = 14, radius = 8 },
+			{ name = "Intangibility", desc = "For 1.5s every attack goes straight through him.", kind = "buff", cd = 14, duration = 1.5, speed = 1.35, armor = 0 },
 		},
+		ultimate = { name = "Dimension Rift", desc = "Tear open a spiral that swallows the deck, then spits it out.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "nova", ahead = 14, radius = 22, damage = 8, gather = 60 },
+			{ after = 0.5, kind = "nova", ahead = 14, radius = 20, damage = 8, gather = 60 },
+			{ after = 0.5, kind = "nova", ahead = 14, radius = 18, damage = 8, gather = 60 },
+			{ after = 0.6, kind = "nova", ahead = 14, radius = 16, damage = 36, knock = 90 },
+		} },
 	},
 	{
-		id = "Suzu", name = "Suzu Hane", title = "Parasol Blade", faction = "Reedshade", health = 100, speed = 18,
-		color = rgb(240, 110, 130), basic = { damage = 13, range = 8, angle = 130 },
+		id = "Kaguna", name = "Kaguna", title = "Moon Princess", faction = "Reedshade", tier = 4, health = 150, speed = 15,
+		color = rgb(214, 206, 236), element = "moon",
+		passive = { name = "Celestial Body", desc = "Takes 20% less damage while not walking.", kind = "still", mult = 0.8 },
+		basic = { name = "Palm Strikes", kind = "slash", damage = 10, range = 8, angle = 95 },
+		finisher = { name = "Falling Moon", kind = "nova", damage = 24, radius = 11, ahead = 3, knock = 30 },
 		abilities = {
-			{ name = "Pinwheel", desc = "Send a razor parasol spinning.", kind = "projectile", cd = 6, speed = 95, damage = 24, blast = 6, hull = 6, size = 2.2 },
-			{ name = "Petal Turn", desc = "A full spin that throws foes back.", kind = "nova", cd = 10, radius = 13, damage = 22, knock = 70 },
+			{ name = "Ash Bones", desc = "Seven spears of pale bone.", kind = "projectile", cd = 9, speed = 160, damage = 11, count = 7, spread = 0.1, maxHits = 3, blast = 2.5, hull = 5, size = 0.8, look = "arrow" },
+			{ name = "Heavy Gravity", desc = "Everything in the circle suddenly weighs far too much.", kind = "zone", cd = 15, radius = 15, duration = 4, damage = 8, gather = 25, slow = 0.35, reach = 50 },
 		},
+		ultimate = { name = "Dimension Shift", desc = "The deck becomes another world, and that world falls on them.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "zone", follow = true, radius = 26, duration = 4, damage = 6, slow = 0.4, mark = 1.15 },
+			{ after = 0.9, kind = "nova", radius = 26, damage = 14, gather = 50 },
+			{ after = 1.1, kind = "nova", radius = 26, damage = 40, stun = 0.8 },
+		} },
 	},
 	-- SPIRIT BLADES -----------------------------------------------------------
 	{
-		id = "Ilse", name = "Ilse Thorne", title = "Glass Warden", faction = "Lantern", health = 115, speed = 16,
-		color = rgb(150, 235, 220), basic = { damage = 17, range = 10, angle = 110 },
+		id = "Ishita", name = "Ishita", title = "Lantern Archer", faction = "Lantern", tier = 1, health = 95, speed = 18,
+		color = rgb(110, 170, 255), element = "light",
+		passive = { name = "Long Sight", desc = "Hits from 25 studs or more do 20% extra.", kind = "distance", min = 25, mult = 1.2 },
+		basic = { name = "Spirit Arrows", kind = "projectile", damage = 7, speed = 190, blast = 1.5, hull = 1, size = 0.5, life = 0.35, look = "arrow" },
+		finisher = { name = "Split Arrow", kind = "projectile", damage = 8, speed = 190, count = 3, spread = 0.07, maxHits = 2, blast = 2, hull = 2, size = 0.7, life = 0.35, look = "arrow" },
 		abilities = {
-			{ name = "Shatterline", desc = "The greatsword breaks into flying glass.", kind = "projectile", cd = 8, speed = 140, damage = 14, count = 3, spread = 0.09, blast = 4, hull = 7, size = 1.2 },
-			{ name = "Clear Verdict", desc = "One huge cleaving stroke.", kind = "slash", cd = 12, damage = 42, range = 17, angle = 90, knock = 35 },
+			{ name = "Full Draw", desc = "Hold, breathe, and put one arrow through anything.", kind = "projectile", cd = 8, windup = 0.4, speed = 280, damage = 30, blast = 3, hull = 12, size = 1.2, life = 1, look = "arrow" },
+			{ name = "Flash Step", desc = "Glide to a better angle in a flash of light.", kind = "blink", cd = 8, distance = 32, damage = 8, radius = 7 },
 		},
+		ultimate = { name = "Licht Regen", desc = "It rains light: volley after volley of arrows.", kind = "sequence", windup = 0.6, steps = {
+			{ kind = "projectile", speed = 200, damage = 8, count = 7, spread = 0.07, maxHits = 2, blast = 3, hull = 2, size = 0.7, look = "arrow" },
+			{ after = 0.25, kind = "projectile", speed = 200, damage = 8, count = 7, spread = 0.07, maxHits = 2, blast = 3, hull = 2, size = 0.7, look = "arrow" },
+			{ after = 0.25, kind = "projectile", speed = 200, damage = 8, count = 7, spread = 0.07, maxHits = 2, blast = 3, hull = 2, size = 0.7, look = "arrow" },
+			{ after = 0.5, kind = "projectile", speed = 260, damage = 30, blast = 8, hull = 20, size = 2.2, stun = 0.6, look = "arrow" },
+		} },
 	},
 	{
-		id = "Caspian", name = "Caspian Rook", title = "Twin Forks", faction = "Lantern", health = 95, speed = 19,
-		color = rgb(110, 170, 255), basic = { damage = 11, range = 8, angle = 130 },
+		id = "Rulia", name = "Rulia", title = "Frost Warden", faction = "Lantern", tier = 2, health = 110, speed = 16,
+		color = rgb(170, 230, 255), element = "ice",
+		passive = { name = "Frostbite", desc = "Slowed or stunned enemies take 25% more from her.", kind = "brittle", mult = 1.25 },
+		basic = { name = "Rime Edge", kind = "slash", damage = 9, range = 10, angle = 110 },
+		finisher = { name = "White Sword", kind = "slash", damage = 19, range = 12, angle = 70, slow = 0.5 },
 		abilities = {
-			{ name = "Overtone", desc = "Ring both blades. The note stuns.", kind = "nova", cd = 11, radius = 15, damage = 16, stun = 1.5 },
-			{ name = "Half Step", desc = "Slip through the space between two notes.", kind = "blink", cd = 7, distance = 34, damage = 18, radius = 8 },
+			{ name = "White Ripple", desc = "A wave of ice rolls out ahead of her and slows everyone.", kind = "slash", cd = 9, windup = 0.25, damage = 20, range = 26, angle = 45, slow = 0.4 },
+			{ name = "White Moon", desc = "Trace a circle. The air inside it freezes solid.", kind = "sequence", cd = 13, steps = {
+				{ kind = "nova", radius = 14, damage = 6, slow = 0.4 },
+				{ after = 0.7, kind = "nova", radius = 14, damage = 22, stun = 1 },
+			} },
 		},
+		ultimate = { name = "Absolute Zero", desc = "The coldest night at sea spreads out from her blade.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "zone", follow = true, radius = 22, duration = 5, damage = 6, slow = 0.4 },
+			{ after = 1, kind = "nova", radius = 22, damage = 14, slow = 0.3 },
+			{ after = 1, kind = "nova", radius = 22, damage = 32, stun = 1.2 },
+		} },
 	},
 	{
-		id = "Edda", name = "Edda Vane", title = "Candle Saint", faction = "Lantern", health = 100, speed = 16,
-		color = rgb(255, 214, 130), basic = { damage = 13, range = 8, angle = 100 },
+		id = "Ichiko", name = "Ichiko", title = "Grave Cleaver", faction = "Lantern", tier = 3, health = 140, speed = 16,
+		color = rgb(120, 110, 200), element = "shadow",
+		passive = { name = "Hollow Instinct", desc = "Each hit in a row adds 5% damage, up to 25%.", kind = "momentum", step = 0.05, max = 5, window = 4 },
+		basic = { name = "Cleaver Swings", kind = "slash", damage = 10, range = 10, angle = 110 },
+		finisher = { name = "Down Through", kind = "slash", damage = 24, range = 12, angle = 60, knock = 50 },
 		abilities = {
-			{ name = "Vigil", desc = "Light a ring of candles that heals your crew.", kind = "zone", cd = 16, radius = 13, duration = 7, damage = 0, heal = 8 },
-			{ name = "Hot Wax", desc = "Molten wax that hardens round the feet.", kind = "projectile", cd = 8, speed = 120, gravity = 30, damage = 18, blast = 8, hull = 5, slow = 0.4, size = 1.4 },
+			{ name = "Getsuka Tensho", desc = "Throw the swing itself: a dark crescent that cuts hulls too.", kind = "projectile", cd = 8, windup = 0.25, speed = 130, damage = 28, blast = 6, hull = 22, knock = 40, size = 3.6, look = "crescent" },
+			{ name = "Straight Through", desc = "No plan. He charges, blade first.", kind = "dash", cd = 9, power = 120, damage = 22, radius = 8, knock = 30 },
 		},
+		ultimate = { name = "Bantai", desc = "Release the blade: faster, longer, and one last huge crescent.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "nova", radius = 14, damage = 14, knock = 50 },
+			{ kind = "empower", duration = 7, mult = 1.4, reach = 1.4, speed = 1.35 },
+			{ after = 0.7, kind = "projectile", speed = 140, damage = 38, blast = 10, hull = 34, knock = 80, size = 6, look = "crescent" },
+		} },
 	},
 	{
-		id = "Bram", name = "Bram Oakes", title = "Toll Bearer", faction = "Lantern", health = 145, speed = 14,
-		color = rgb(222, 150, 60), basic = { damage = 19, range = 8, angle = 90 },
+		id = "Aizel", name = "Aizel", title = "Perfect Liar", faction = "Lantern", tier = 4, health = 110, speed = 17,
+		color = rgb(255, 214, 130), element = "mirage",
+		passive = { name = "According to Plan", desc = "An ability that hits two or more enemies takes 3s off both cooldowns.", kind = "proof", hits = 2, refund = 3 },
+		basic = { name = "Unhurried Cuts", kind = "slash", damage = 8, range = 10, angle = 100 },
+		finisher = { name = "Already Cut", kind = "slash", damage = 19, range = 13, angle = 50, mark = 1.15 },
 		abilities = {
-			{ name = "Low Toll", desc = "Bell-hammer shockwave along the ground.", kind = "slash", cd = 9, damage = 28, range = 22, angle = 45, knock = 55, stun = 0.6 },
-			{ name = "Last Rites", desc = "Shield nearby crewmates with a held note.", kind = "buff", cd = 18, duration = 6, speed = 1.1, armor = 0.5, radius = 22 },
+			{ name = "Black Coffin", desc = "A box of dark gravity closes around them.", kind = "sequence", cd = 10, windup = 0.3, steps = {
+				{ kind = "nova", ahead = 16, radius = 12, damage = 10, slow = 0.4, element = "coffin" },
+				{ after = 0.5, kind = "nova", ahead = 16, radius = 12, damage = 18, element = "coffin" },
+			} },
+			{ name = "Shattered Illusion", desc = "They struck a mirage. He is already behind them.", kind = "guard", cd = 12, duration = 1.2, behind = true, reply = { radius = 9, damage = 24, stun = 0.7 } },
 		},
+		ultimate = { name = "Complete Hypnosis", desc = "Nothing they see is real: enemies falter and hurt, his crew mends.", kind = "zone", windup = 0.7, follow = true, radius = 24, duration = 7, damage = 8, slow = 0.5, mark = 1.2, heal = 6 },
 	},
 	-- SORCERERS ---------------------------------------------------------------
 	{
-		id = "Odile", name = "Prof. Odile Marsh", title = "Chalk Geometer", faction = "Knot", health = 95, speed = 16,
-		color = rgb(240, 240, 250), basic = { damage = 12, range = 9, angle = 90 },
+		id = "Itatori", name = "Itatori", title = "Bare-Knuckle Sorcerer", faction = "Knot", tier = 1, health = 120, speed = 18,
+		color = rgb(250, 205, 80), element = "impact",
+		passive = { name = "Cursed Energy", desc = "Regular hits build cursed energy (5 at most). His next ability hit spends it for 4 damage each.", kind = "debt", each = 4, max = 5, window = 8 },
+		basic = { name = "Knuckle Work", kind = "slash", damage = 8, range = 7, angle = 100 },
+		finisher = { name = "Divergent Fist", kind = "sequence", damage = 20, steps = {
+			{ kind = "slash", damage = 10, range = 8, angle = 80 },
+			{ after = 0.3, kind = "nova", ahead = 5, radius = 7, damage = 10, knock = 50 },
+		} },
 		abilities = {
-			{ name = "Proof by Circle", desc = "Whatever stands in the circle is wrong.", kind = "zone", cd = 12, radius = 14, duration = 5, damage = 9, slow = 0.7, reach = 70 },
-			{ name = "Straight Line", desc = "The shortest path to someone's ribs.", kind = "projectile", cd = 7, speed = 240, damage = 30, blast = 3, hull = 10, size = 0.8 },
+			{ name = "Shoulder Rush", desc = "Faster than anyone his size should be.", kind = "dash", cd = 7, power = 110, damage = 18, radius = 7, stun = 0.4 },
+			{ name = "Deck Breaker", desc = "Punch the deck. Heals him for each foe hit.", kind = "nova", cd = 13, radius = 14, damage = 20, leech = 12 },
 		},
+		ultimate = { name = "Black Flash", desc = "Four body blows, then one that lands a heartbeat early and cracks the air.", kind = "sequence", windup = 0.5, steps = {
+			{ kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.2, kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.2, kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.2, kind = "slash", damage = 9, range = 10, angle = 90, gather = 20 },
+			{ after = 0.45, kind = "nova", ahead = 6, radius = 11, damage = 36, knock = 110 },
+		} },
 	},
 	{
-		id = "Teo", name = "Teo Varga", title = "Debt Collector", faction = "Knot", health = 110, speed = 17,
-		color = rgb(250, 205, 80), basic = { damage = 14, range = 8, angle = 100 },
+		id = "Mezumi", name = "Mezumi", title = "Shadow Keeper", faction = "Knot", tier = 2, health = 100, speed = 17,
+		color = rgb(130, 140, 255), element = "shadow",
+		passive = { name = "Ten Shadows", desc = "Every fourth hit, a shadow jumps to another enemy close by for 10.", kind = "static", every = 4, damage = 10, radius = 14 },
+		basic = { name = "Shadow Staff", kind = "slash", damage = 7, range = 9, angle = 100 },
+		finisher = { name = "Toad", kind = "slash", damage = 17, range = 16, angle = 40, pull = 45 },
 		abilities = {
-			{ name = "Small Change", desc = "Flick a handful of cursed coins.", kind = "projectile", cd = 6, speed = 160, damage = 9, count = 6, spread = 0.1, blast = 2.5, hull = 3, size = 0.5 },
-			{ name = "Compound Interest", desc = "Call it in. Heals you for each foe hit.", kind = "nova", cd = 13, radius = 15, damage = 26, leech = 14 },
+			{ name = "Divine Dogs", desc = "Two shadow hounds hunt down whoever is closest.", kind = "projectile", cd = 10, speed = 70, damage = 15, count = 2, spread = 0.5, homing = 3.5, blast = 5, hull = 6, size = 1.8, life = 2.5, look = "hound" },
+			{ name = "Nue", desc = "A great storm bird carries him up and crashes down.", kind = "sequence", cd = 11, steps = {
+				{ kind = "dash", power = 60, up = 80, damage = 8, radius = 8 },
+				{ after = 0.8, kind = "nova", radius = 12, damage = 18, stun = 0.4, element = "lightning" },
+			} },
 		},
+		ultimate = { name = "Chimera Shadow Garden", desc = "The deck turns to shadow and everything in it gets loose.", kind = "sequence", windup = 0.7, steps = {
+			{ kind = "zone", follow = true, radius = 22, duration = 5, damage = 6, slow = 0.55 },
+			{ kind = "projectile", speed = 70, damage = 11, count = 4, spread = 0.7, homing = 4, maxHits = 2, blast = 5, hull = 6, size = 1.8, life = 2.5, look = "hound" },
+			{ after = 1.4, kind = "projectile", speed = 60, damage = 32, homing = 3, blast = 10, hull = 26, knock = 70, size = 4.5, life = 2.5, look = "hound" },
+		} },
 	},
 	{
-		id = "Wren", name = "Wren Achterberg", title = "Mirror Thief", faction = "Knot", health = 90, speed = 19,
-		color = rgb(170, 225, 255), basic = { damage = 12, range = 7, angle = 120 },
+		id = "Gozo", name = "Gozo", title = "Professor of Distance", faction = "Knot", tier = 3, health = 100, speed = 17,
+		color = rgb(240, 240, 250), element = "space",
+		passive = { name = "Infinity", desc = "Every 10s, one hit gets closer and closer and never arrives.", kind = "evade", every = 10 },
+		basic = { name = "Idle Taps", kind = "slash", damage = 7, range = 14, angle = 35 },
+		finisher = { name = "Close Quarters", kind = "slash", damage = 17, range = 15, angle = 45, mark = 1.2 },
 		abilities = {
-			{ name = "Through the Glass", desc = "Step into one mirror and out of another.", kind = "blink", cd = 6, distance = 42, damage = 12, radius = 7 },
-			{ name = "Seven Years", desc = "Throw a fan of unlucky shards.", kind = "projectile", cd = 9, speed = 150, damage = 10, count = 7, spread = 0.11, blast = 2.5, hull = 3, size = 0.6 },
+			{ name = "Blue", desc = "Pick a point. Everything nearby is pulled into it.", kind = "nova", cd = 9, windup = 0.25, ahead = 18, radius = 17, damage = 16, gather = 70 },
+			{ name = "Red", desc = "The opposite, and much ruder.", kind = "nova", cd = 11, windup = 0.25, ahead = 8, radius = 14, damage = 22, knock = 110 },
 		},
+		ultimate = { name = "Hollow Purple", desc = "Blue and Red in the same place. Space gives way in a line.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "nova", ahead = 14, radius = 18, damage = 10, gather = 65 },
+			{ after = 0.6, kind = "projectile", speed = 150, damage = 50, blast = 12, hull = 40, knock = 90, size = 5, life = 0.6 },
+		} },
 	},
 	{
-		id = "Dusk", name = "Dusk Ibarra", title = "Storm Bottler", faction = "Knot", health = 100, speed = 17,
-		color = rgb(130, 140, 255), basic = { damage = 12, range = 8, angle = 100 },
+		id = "Sukuma", name = "Sukuma", title = "King of Cuts", faction = "Knot", tier = 4, health = 105, speed = 19,
+		color = rgb(230, 70, 80), element = "cut",
+		passive = { name = "Lingering Cuts", desc = "Regular hits keep cutting: 2 damage a second for 3s.", kind = "bleed", damage = 2, ticks = 3 },
+		basic = { name = "Idle Cuts", kind = "slash", damage = 7, range = 11, angle = 125 },
+		finisher = { name = "Cleave", kind = "slash", damage = 18, range = 16, angle = 80 },
 		abilities = {
-			{ name = "Uncork", desc = "Lob a bottled squall. Very bad for ships.", kind = "projectile", cd = 10, speed = 110, gravity = 65, damage = 26, blast = 13, hull = 28, size = 1.6 },
-			{ name = "Popped Cork", desc = "Ride the recoil skyward.", kind = "dash", cd = 7, power = 60, up = 75, damage = 16, radius = 9 },
+			{ name = "Dismantle", desc = "Two long cuts, crossed, that nobody sees coming.", kind = "sequence", cd = 8, steps = {
+				{ kind = "slash", damage = 15, range = 30, angle = 18 },
+				{ after = 0.2, kind = "slash", damage = 15, range = 24, angle = 60 },
+			} },
+			{ name = "Fire Arrow", desc = "Draw out a burning arrow and let it fly. Terrible for ships.", kind = "projectile", cd = 13, windup = 0.45, speed = 150, damage = 30, blast = 11, hull = 28, size = 1.8, look = "arrow", element = "fire" },
 		},
+		ultimate = { name = "Malevolent Shrine", desc = "Everything around him is cut, and cut, and cut again.", kind = "sequence", windup = 0.8, steps = {
+			{ kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.3, kind = "nova", radius = 24, damage = 9 },
+			{ after = 0.5, kind = "nova", radius = 24, damage = 26, knock = 50 },
+		} },
 	},
 }
 
@@ -307,7 +468,7 @@ return Characters
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- All tuning numbers live here. Change these first when balancing.
@@ -318,6 +479,17 @@ local Config = {
 
 	SAFE_RADIUS = 175, -- no player-vs-player damage this close to the outpost
 	RESPAWN_TIME = 4,
+
+	Unlocks = { 0, 400, 1000, 2000 }, -- Berries for a tier 1, 2, 3 or 4 character
+
+	Combat = {
+		HIT_GAP = 0.38, -- seconds between regular attacks
+		FINISHER_GAP = 0.8, -- recovery after the finisher
+		COMBO_RESET = 1.2, -- the combo starts over after this long without attacking
+		ULT_DEALT = 0.6, -- ultimate % gained per point of damage dealt
+		ULT_TAKEN = 0.35, -- and per point taken
+		STUN_IMMUNITY = 2, -- seconds after a stun before the next one can land
+	},
 
 	Ship = {
 		REST_Y = 7,
@@ -367,7 +539,7 @@ return Config
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">Costume</string>
           <string name="Source"><![CDATA[-- Builds every character's look out of plain parts, so the game needs no uploaded assets.
@@ -444,147 +616,144 @@ local BRASS, STEEL, DARK = rgb(214, 160, 70), rgb(176, 186, 196), rgb(40, 36, 44
 -- one look per character: skin, shirt, pants, build function ---------------------
 local Looks = {}
 
-Looks.Juno = { rgb(150, 98, 68), rgb(120, 62, 42), rgb(52, 60, 74), function(t)
-	eyes(t, rgb(190, 110, 30)) cap(t, rgb(48, 30, 32)) bangs(t, rgb(48, 30, 32), 4, 0.5)
-	add(t, "Head", "Egg", v(0.7, 0.7, 0.7), v(-0.55, 0.85, 0.3), nil, rgb(48, 30, 32))
-	add(t, "Head", "Egg", v(0.7, 0.7, 0.7), v(0.55, 0.85, 0.3), nil, rgb(48, 30, 32))
-	coat(t, rgb(150, 74, 44), BRASS, 1.1) sleeves(t, rgb(150, 74, 44), BRASS) boots(t, rgb(70, 48, 40))
-	for i = 0, 7 do -- riveted diving collar
-		local a = i * math.pi / 4
-		add(t, "Torso", "Block", v(0.95, 0.5, 0.25), v(math.sin(a) * 1.05, 1.0, math.cos(a) * 0.95), v(0, math.deg(a), 0), BRASS, M)
+Looks.Duffy = { rgb(232, 178, 138), rgb(206, 52, 44), rgb(58, 92, 150), function(t)
+	local hair = rgb(30, 26, 30)
+	eyes(t, rgb(40, 30, 30)) cap(t, hair) bangs(t, hair, 5, 0.45)
+	spikes(t, hair, { { 120, 10, 0.5 }, { -120, 10, 0.5 }, { 180, 5, 0.6 } })
+	add(t, "Head", "Block", v(0.6, 0.08, 0.05), v(0, -0.32, -0.63), nil, rgb(255, 255, 255)) -- grin
+	add(t, "Head", "Cylinder", v(0.34, 1.5, 1.5), v(0, 0.62, 0.1), v(0, 0, 90), BRASS, M) -- diver's goggles, pushed up
+	for _, s in { -1, 1 } do add(t, "Head", "Cylinder", v(0.2, 0.5, 0.5), v(0.32 * s, 0.62, -0.68), v(0, 90, 0), rgb(120, 220, 230), N) end
+	for _, s in { -1, 1 } do add(t, "Torso", "Block", v(0.75, 1.7, 1.1), v(0.7 * s, 0.05, 0), nil, rgb(206, 52, 44), F) end -- open vest
+	add(t, "Torso", "Block", v(2.14, 0.4, 1.14), v(0, -0.75, 0), nil, rgb(244, 200, 70), F)
+	for _, l in { "RLeg", "LLeg" } do add(t, l, "Block", v(1.12, 0.25, 1.12), v(0, 0.1, 0), nil, rgb(240, 232, 214), F) end
+	for _, h in { "RHand", "LHand" } do -- stretchy forearms, big fists
+		for i = 0, 2 do add(t, h, "Cylinder", v(0.2, 1.1, 1.1), v(0, 0.8 - i * 0.32, 0), v(0, 0, 90), rgb(226, 170, 130)) end
+		add(t, h, "Egg", v(1.6, 1.5, 1.6), v(0, -0.3, 0), nil, rgb(232, 178, 138))
 	end
-	add(t, "Torso", "Cylinder", v(1.5, 0.75, 0.75), v(0.45, 0.1, 0.95), v(0, 0, 90), BRASS, M)
-	add(t, "Torso", "Cylinder", v(1.5, 0.75, 0.75), v(-0.45, 0.1, 0.95), v(0, 0, 90), BRASS, M)
-	haft(t, 3.4, 0.6, STEEL, 0.3)
-	add(t, "RHand", "Block", v(0.4, 0.4, 1.2), v(0.7, 0, -2.5), v(0, 50, 0), STEEL, M)
-	add(t, "RHand", "Block", v(0.4, 0.4, 1.2), v(-0.7, 0, -2.5), v(0, -50, 0), STEEL, M)
 end }
 
-Looks.Tobiah = { rgb(226, 178, 146), rgb(70, 66, 74), rgb(66, 58, 60), function(t)
-	eyes(t, rgb(220, 90, 30)) cap(t, rgb(206, 72, 36))
-	spikes(t, rgb(230, 92, 40), { { 0, 60, 0.7 }, { 60, 50, 0.6 }, { -60, 50, 0.6 }, { 180, 40, 0.7 }, { 130, 25, 0.6 }, { -130, 25, 0.6 } })
-	add(t, "Head", "Block", v(1.3, 0.18, 0.3), v(0, 0.42, -0.55), nil, DARK) -- goggles
-	add(t, "Head", "Cylinder", v(0.2, 0.42, 0.42), v(0.28, 0.45, -0.74), v(0, 90, 0), rgb(255, 170, 60), N)
-	add(t, "Head", "Cylinder", v(0.2, 0.42, 0.42), v(-0.28, 0.45, -0.74), v(0, 90, 0), rgb(255, 170, 60), N)
+Looks.Sanzi = { rgb(226, 178, 146), rgb(70, 66, 74), rgb(66, 58, 60), function(t)
+	eyes(t, rgb(220, 90, 30)) cap(t, rgb(240, 206, 96))
+	bangs(t, rgb(244, 214, 110), 3, 0.8)
+	add(t, "Head", "Wedge", v(0.55, 0.8, 0.2), v(0.3, 0.12, -0.6), v(180, 0, 8), rgb(244, 214, 110)) -- fringe over one eye
 	add(t, "Torso", "Block", v(1.5, 1.7, 0.1), v(0, -0.2, -0.56), nil, rgb(120, 78, 48), F) -- apron
 	add(t, "Torso", "Cylinder", v(1.7, 1.3, 1.3), v(0, 0.15, 1.05), v(0, 0, 90), rgb(92, 70, 66), M) -- boiler
 	add(t, "Torso", "Block", v(0.6, 0.4, 0.1), v(0, -0.1, 1.72), nil, rgb(255, 120, 40), N)
 	add(t, "Torso", "Cylinder", v(1.4, 0.35, 0.35), v(0.45, 1.5, 1.1), v(0, 0, 90), STEEL, M)
 	for _, l in { "RArm", "LArm" } do add(t, l, "Block", v(1.15, 0.8, 1.15), v(0, -0.55, 0), nil, rgb(120, 78, 48), F) end
-	boots(t, DARK) haft(t, 3.6, 0.8, rgb(110, 76, 50))
-	add(t, "RHand", "Block", v(1.1, 0.15, 1.2), v(0, 0, -3.2), v(8, 0, 0), STEEL, M) -- shovel
-end }
-
-Looks.Perpetua = { rgb(240, 200, 170), rgb(236, 226, 206), rgb(70, 116, 150), function(t)
-	local hair = rgb(110, 206, 226)
-	eyes(t, rgb(40, 140, 180)) cap(t, hair) bangs(t, hair, 5, 0.55)
-	add(t, "Head", "Wedge", v(0.6, 0.6, 2.2), v(0.2, 0.2, 1.5), v(-150, 12, 0), hair)
-	add(t, "Head", "Block", v(1.42, 0.22, 1.4), v(0, 0.42, 0.1), nil, rgb(214, 92, 48), F)
-	add(t, "Torso", "Block", v(2.1, 0.35, 1.1), v(0, 0.3, 0), v(0, 0, 24), rgb(214, 92, 48), F)
-	add(t, "Torso", "Block", v(2.14, 0.3, 1.14), v(0, -0.8, 0), nil, rgb(110, 70, 48), F)
-	for _, s in { -1, 1 } do -- folded kite wings
-		add(t, "Torso", "Wedge", v(0.12, 1.6, 2.6), v(1.0 * s, 0.7, 1.7), v(25, 28 * s, 0), rgb(236, 110, 60), F)
-		add(t, "Torso", "Block", v(0.14, 0.14, 3), v(1.0 * s, 0.0, 1.6), v(25, 28 * s, 0), rgb(110, 70, 48), W)
+	boots(t, DARK)
+	for _, l in { "RLeg", "LLeg" } do -- furnace boots: he fights with his feet
+		add(t, l, "Block", v(1.16, 0.25, 1.16), v(0, -0.3, 0), nil, rgb(255, 130, 40), N)
+		add(t, l, "Cylinder", v(0.9, 0.35, 0.35), v(0, -0.2, 0.7), v(0, 0, 90), STEEL, M)
+		add(t, l, "Block", v(1.12, 0.14, 1.5), v(0, -0.98, -0.12), nil, rgb(255, 170, 70), N)
 	end
-	boots(t, rgb(110, 70, 48))
-	haft(t, 2.6, 0.4, rgb(110, 70, 48))
-	add(t, "RHand", "Wedge", v(0.12, 0.9, 1.6), v(0, 0.35, -2.4), v(0, 180, 0), STEEL, M) -- sail knife
 end }
 
-Looks.Nils = { rgb(214, 160, 130), rgb(78, 100, 96), rgb(96, 82, 62), function(t)
-	local beard = rgb(222, 226, 216)
+Looks.Zoko = { rgb(206, 152, 112), rgb(238, 232, 218), rgb(44, 52, 48), function(t)
+	local hair = rgb(70, 150, 96)
+	eyes(t, rgb(40, 60, 44)) cap(t, hair)
+	spikes(t, hair, { { 0, 65, 0.4 }, { 70, 45, 0.4 }, { -70, 45, 0.4 }, { 180, 30, 0.4 } })
+	add(t, "Head", "Block", v(0.06, 0.55, 0.04), v(-0.5, -0.2, -0.6), v(0, 20, 20), rgb(150, 80, 70)) -- scar
+	add(t, "Torso", "Block", v(0.6, 0.6, 0.1), v(0, 0.72, -0.5), v(0, 0, 45), rgb(206, 152, 112))
+	add(t, "Torso", "Block", v(2.16, 0.6, 1.18), v(0, -0.65, 0), nil, rgb(60, 130, 82), F) -- sash
+	add(t, "Torso", "Block", v(0.6, 1.3, 0.12), v(0.8, -1.4, -0.55), v(0, 0, 8), rgb(60, 130, 82), F)
+	add(t, "LArm", "Block", v(1.12, 0.3, 1.12), v(0, 0.35, 0), nil, rgb(30, 34, 32), F)
+	boots(t, rgb(34, 30, 30))
+	for _, h in { "RHand", "LHand" } do -- two blades in hand
+		add(t, h, "Block", v(0.2, 0.2, 1), v(0, 0, 0.1), nil, rgb(110, 70, 48), W)
+		add(t, h, "Block", v(0.5, 0.5, 0.12), v(0, 0, -0.45), nil, BRASS, M)
+		add(t, h, "Block", v(0.1, 0.35, 3), v(0, 0.05, -2), nil, STEEL, M)
+		add(t, h, "Wedge", v(0.1, 0.35, 0.7), v(0, 0.05, -3.85), nil, STEEL, M)
+	end
+	add(t, "RLeg", "Block", v(0.12, 0.35, 2.8), v(0.72, 0.5, 0.5), v(-20, 0, 0), rgb(70, 200, 190), M) -- and a third on the boot
+end }
+
+Looks.Shangs = { rgb(214, 160, 130), rgb(78, 100, 96), rgb(96, 82, 62), function(t)
+	local beard = rgb(196, 46, 38)
 	eyes(t, rgb(80, 110, 90))
-	add(t, "Head", "Egg", v(1.4, 1.3, 0.9), v(0, -0.6, -0.36), nil, beard)
-	add(t, "Head", "Block", v(0.8, 0.16, 0.2), v(0, -0.2, -0.66), nil, beard)
-	add(t, "Head", "Egg", v(1.5, 1.1, 1.5), v(0, 0.55, 0.05), nil, rgb(190, 90, 52), F) -- wool cap
-	add(t, "Head", "Cylinder", v(0.3, 1.5, 1.5), v(0, 0.4, 0.04), v(0, 0, 90), rgb(236, 214, 176), F)
-	coat(t, rgb(92, 120, 104), rgb(214, 188, 130), 0.7) sleeves(t, rgb(92, 120, 104), rgb(214, 188, 130)) boots(t, rgb(74, 60, 48))
-	for i, p in { v(0.85, 0.75, -0.5), v(1.0, 0.3, 0.5), v(-0.95, 0.8, 0.3) } do -- barnacles
-		add(t, "Torso", "Egg", v(0.45, 0.35, 0.45), p, nil, rgb(206, 214, 190 + i * 5))
-	end
-	haft(t, 3.6, 0.9, rgb(130, 92, 58), 0.28)
-	add(t, "RHand", "Block", v(1, 2, 1), v(0, 0, -2.8), nil, rgb(120, 126, 130), M)
+	add(t, "Head", "Egg", v(1.1, 0.5, 0.7), v(0, -0.48, -0.32), nil, beard)
+	for i = 0, 2 do add(t, "Head", "Block", v(0.05, 0.5, 0.05), v(-0.42 + i * 0.12, 0.05, -0.66), v(0, 0, 12), rgb(150, 70, 60)) end -- old claw marks
+	cap(t, beard) bangs(t, beard, 4, 0.55)
+	add(t, "Head", "Block", v(1.2, 1.1, 0.3), v(0, -0.2, 0.6), nil, beard)
+	coat(t, rgb(44, 40, 50), rgb(214, 188, 130), 0.7) sleeves(t, rgb(44, 40, 50), rgb(214, 188, 130)) boots(t, rgb(74, 60, 48))
+	add(t, "Torso", "Block", v(2.3, 2.6, 0.12), v(0, -0.5, 0.75), v(-8, 0, 0), rgb(36, 32, 42), F) -- captain's cape
+	add(t, "Torso", "Block", v(2.6, 0.35, 1.3), v(0, 0.95, 0.1), nil, BRASS, F)
+	add(t, "RHand", "Block", v(0.22, 0.22, 0.9), v(0, 0, 0.1), nil, DARK, W) -- sabre
+	add(t, "RHand", "Egg", v(0.9, 0.9, 0.3), v(0, 0, -0.45), nil, BRASS, M)
+	add(t, "RHand", "Block", v(0.12, 0.4, 2.2), v(0, 0.05, -1.6), nil, STEEL, M)
+	add(t, "RHand", "Wedge", v(0.12, 0.4, 1.7), v(0, 0.2, -3.4), v(10, 0, 0), STEEL, M)
 end }
 
-Looks.Isao = { rgb(236, 206, 180), rgb(66, 84, 92), rgb(52, 60, 66), function(t)
-	eyes(t, rgb(70, 90, 100)) cap(t, rgb(222, 230, 234))
-	spikes(t, rgb(222, 230, 234), { { 150, 10, 0.9 }, { 180, 20, 1.1 }, { -150, 10, 0.9 } })
+Looks.Sazuke = { rgb(236, 206, 180), rgb(66, 84, 92), rgb(52, 60, 66), function(t)
+	eyes(t, rgb(70, 90, 100)) cap(t, rgb(44, 46, 66))
+	spikes(t, rgb(44, 46, 66), { { 150, 10, 0.9 }, { 180, 20, 1.1 }, { -150, 10, 0.9 } })
 	-- heron mask pushed up on the head
 	add(t, "Head", "Egg", v(1.0, 0.7, 0.9), v(0, 0.75, -0.35), nil, rgb(246, 246, 240))
 	add(t, "Head", "Wedge", v(0.28, 0.24, 1.3), v(0, 0.78, -1.3), v(8, 0, 0), rgb(236, 170, 60))
-	add(t, "Torso", "Block", v(2.1, 0.5, 1.1), v(0, 0.8, 0), nil, rgb(222, 230, 234), F)
+	add(t, "Torso", "Block", v(2.1, 0.5, 1.1), v(0, 0.8, 0), nil, rgb(44, 46, 66), F)
 	for i = -2, 2 do -- feather cape
 		add(t, "Torso", "Wedge", v(0.5, 0.14, 2.0), v(i * 0.42, -0.2, 0.75), v(-78, i * 6, 0), if i % 2 == 0 then rgb(196, 210, 218) else rgb(108, 128, 140), F)
 	end
 	add(t, "Torso", "Block", v(2.1, 0.25, 1.1), v(0, -0.75, 0), nil, rgb(108, 158, 74), F)
 	for _, l in { "RLeg", "LLeg" } do add(t, l, "Block", v(1.06, 0.9, 1.06), v(0, -0.45, 0), nil, rgb(200, 206, 200), F) end
-	haft(t, 6.4, 2, rgb(86, 110, 70), 0.18)
-	add(t, "RHand", "Wedge", v(0.14, 0.5, 1.5), v(0, 0.05, -5), nil, STEEL, M)
+	add(t, "RHand", "Block", v(0.2, 0.2, 1.1), v(0, 0, 0.1), nil, DARK, W) -- straight sword, charged edge
+	add(t, "RHand", "Block", v(0.14, 0.3, 3.6), v(0, 0, -2.2), nil, STEEL, M)
+	add(t, "RHand", "Block", v(0.18, 0.08, 3.6), v(0, -0.14, -2.2), nil, rgb(150, 210, 255), N)
+	add(t, "RHand", "Wedge", v(0.14, 0.3, 0.6), v(0, 0, -4.3), nil, rgb(150, 210, 255), N)
 end }
 
-Looks.Mirei = { rgb(246, 220, 206), rgb(92, 76, 112), rgb(66, 56, 82), function(t)
-	local hair = rgb(120, 96, 150)
-	eyes(t, rgb(150, 100, 200)) cap(t, hair) bangs(t, hair, 3, 0.6)
-	add(t, "Head", "Block", v(1.3, 1.5, 0.35), v(0, -0.35, 0.55), nil, hair)
+Looks.Obido = { rgb(240, 206, 184), rgb(38, 34, 48), rgb(34, 32, 42), function(t)
+	local hair, purple = rgb(34, 30, 38), rgb(170, 110, 220)
+	cap(t, hair) spikes(t, hair, { { 20, 60, 0.6 }, { -30, 55, 0.6 }, { 100, 35, 0.6 }, { -100, 35, 0.6 }, { 180, 35, 0.6 } })
+	add(t, "Head", "Egg", v(1.3, 1.45, 0.6), v(0, -0.02, -0.42), nil, rgb(232, 226, 214)) -- driftwood-pale mask, one eye
+	add(t, "Head", "Egg", v(0.42, 0.42, 0.12), v(0.26, 0.05, -0.7), nil, rgb(30, 20, 34))
+	add(t, "Head", "Egg", v(0.2, 0.2, 0.1), v(0.26, 0.05, -0.76), nil, rgb(240, 60, 70), N)
+	for i = 0, 3 do add(t, "Head", "Block", v(0.08, 1.1 - i * 0.2, 0.05), v(-0.1 - i * 0.13, 0.05, -0.74 + i * 0.035), v(0, 0, 12), purple) end
+	coat(t, rgb(38, 34, 48), purple, 1.9) sleeves(t, rgb(38, 34, 48), purple) boots(t, rgb(24, 22, 30))
+	add(t, "Torso", "Block", v(2.4, 0.7, 1.4), v(0, 0.95, 0.05), nil, rgb(52, 46, 66), F)
+	for _, h in { "RHand", "LHand" } do -- chain between the wrists, let out
+		add(t, h, "Block", v(1.2, 0.3, 1.2), v(0, 0.3, 0), nil, STEEL, M)
+		for i = 0, 3 do add(t, h, "Block", v(if i % 2 == 0 then 0.36 else 0.12, if i % 2 == 0 then 0.12 else 0.36, 0.5), v(0, -0.1 - i * 0.12, -0.7 - i * 0.42), nil, STEEL, M) end
+	end
+end }
+
+Looks.Kaguna = { rgb(248, 238, 236), rgb(244, 240, 246), rgb(232, 224, 240), function(t)
+	local hair, robe, pale = rgb(236, 234, 246), rgb(246, 242, 248), rgb(214, 200, 255)
+	eyes(t, rgb(190, 180, 230)) cap(t, hair) bangs(t, hair, 2, 0.6)
+	add(t, "Head", "Block", v(1.5, 3.6, 0.35), v(0, -1.5, 0.75), v(-6, 0, 0), hair)
 	for _, s in { -1, 1 } do
-		add(t, "Head", "Block", v(0.3, 1.2, 0.5), v(0.66 * s, -0.25, 0.1), nil, hair)
-		add(t, "Head", "Wedge", v(0.08, 0.3, 1.0), v(0.35 * s, 1.15, -0.35), v(50, 20 * s, 0), rgb(236, 222, 180)) -- antennae
-		-- moth wings
-		add(t, "Torso", "Egg", v(1.9, 2.4, 0.14), v(1.25 * s, 0.6, 0.9), v(0, 24 * s, -32 * s), rgb(206, 186, 160), F)
-		add(t, "Torso", "Egg", v(0.7, 0.8, 0.18), v(1.35 * s, 0.75, 0.92), v(0, 24 * s, 0), rgb(130, 84, 130), F)
-		add(t, "Torso", "Egg", v(1.3, 1.7, 0.14), v(0.95 * s, -0.7, 0.85), v(0, 24 * s, 30 * s), rgb(184, 160, 150), F)
+		add(t, "Head", "Block", v(0.3, 2.2, 0.4), v(0.72 * s, -0.8, 0.05), nil, hair)
+		add(t, "Head", "Wedge", v(0.2, 0.9, 0.4), v(0.45 * s, 1.15, 0), v(0, 0, -20 * s), pale, N) -- crescent crown
 	end
-	add(t, "Torso", "Egg", v(2.4, 0.8, 1.6), v(0, 0.9, 0), nil, rgb(238, 230, 214), F)
-	add(t, "Torso", "Block", v(2.1, 0.5, 1.1), v(0, -0.5, 0), nil, rgb(206, 186, 160), F)
-	sleeves(t, rgb(92, 76, 112), rgb(206, 186, 160))
-	add(t, "RHand", "Wedge", v(0.12, 0.5, 1.8), v(0, 0, -1.1), nil, rgb(210, 200, 220), M)
-end }
-
-Looks.Goro = { rgb(198, 146, 110), rgb(98, 112, 84), rgb(70, 66, 56), function(t)
-	local stone = rgb(142, 144, 136)
-	eyes(t, rgb(90, 70, 40))
-	add(t, "Head", "Egg", v(0.6, 0.6, 0.6), v(0, 0.85, 0.1), nil, DARK)
-	add(t, "Head", "Block", v(0.5, 0.12, 0.1), v(-0.27, 0.28, -0.62), v(0, 0, -12), DARK)
-	add(t, "Head", "Block", v(0.5, 0.12, 0.1), v(0.27, 0.28, -0.62), v(0, 0, 12), DARK)
-	add(t, "Torso", "Block", v(2.3, 1.3, 1.3), v(0, 0.3, 0), nil, rgb(82, 98, 70), F)
-	add(t, "Torso", "Cylinder", v(2.5, 0.5, 0.5), v(0, -0.65, -0.4), nil, rgb(214, 196, 150), F) -- rope belt
-	-- stone shrine lantern carried on the back
-	add(t, "Torso", "Block", v(1.2, 1.1, 1.0), v(0, 0.5, 1.2), nil, stone, Enum.Material.Slate)
-	add(t, "Torso", "Block", v(0.7, 0.6, 1.06), v(0, 0.5, 1.22), nil, rgb(255, 190, 90), N)
-	add(t, "Torso", "Block", v(2.0, 0.3, 1.6), v(0, 1.2, 1.2), nil, stone, Enum.Material.Slate)
-	add(t, "Torso", "Block", v(1.2, 0.3, 1.0), v(0, 1.45, 1.2), nil, stone, Enum.Material.Slate)
-	for _, l in { "RArm", "LArm" } do
-		add(t, l, "Egg", v(1.6, 1.0, 1.5), v(0, 0.75, 0), nil, stone, Enum.Material.Slate)
-		add(t, l, "Block", v(1.14, 0.7, 1.14), v(0, -0.5, 0), nil, rgb(214, 196, 150), F)
+	add(t, "Head", "Egg", v(0.24, 0.24, 0.1), v(0, 0.33, -0.63), nil, pale, N)
+	coat(t, robe, rgb(168, 140, 214), 2.1)
+	for _, l in { "RArm", "LArm" } do -- wide hanging sleeves
+		add(t, l, "Block", v(1.14, 1.2, 1.14), v(0, 0.4, 0), nil, robe, F)
+		add(t, l, "Wedge", v(1.3, 1.5, 1.7), v(0, -0.5, 0.35), nil, robe, F)
 	end
-	boots(t, rgb(92, 78, 58)) haft(t, 3.2, 0.8, rgb(96, 70, 48), 0.32)
-	add(t, "RHand", "Block", v(1.2, 1.2, 1.5), v(0, 0, -2.6), nil, stone, Enum.Material.Slate)
-end }
-
-Looks.Suzu = { rgb(250, 216, 194), rgb(214, 74, 96), rgb(58, 44, 60), function(t)
-	local hair, red = rgb(54, 40, 58), rgb(226, 84, 104)
-	eyes(t, rgb(210, 60, 90)) cap(t, hair) bangs(t, hair, 6, 0.45)
-	for _, s in { -1, 1 } do
-		add(t, "Head", "Egg", v(0.65, 0.65, 0.65), v(0.72 * s, 0.7, 0.35), nil, hair)
-		add(t, "Head", "Wedge", v(0.4, 0.4, 1.7), v(0.95 * s, -0.35, 0.5), v(-85, 0, 10 * s), hair)
-	end
-	add(t, "Torso", "Block", v(2.1, 1.1, 1.1), v(0, 0.4, 0), nil, red, F)
-	add(t, "Torso", "Block", v(0.4, 1.3, 0.08), v(0.12, 0.4, -0.57), v(0, 0, -24), rgb(250, 236, 226), F)
-	add(t, "Torso", "Block", v(2.14, 0.55, 1.14), v(0, -0.45, 0), nil, rgb(108, 158, 74), F)
-	add(t, "Torso", "Block", v(1.2, 0.9, 0.4), v(0, -0.35, 0.7), nil, rgb(150, 196, 104), F)
-	for _, s in { -1, 1 } do add(t, "Torso", "Block", v(1.05, 0.9, 1.3), v(0.56 * s, -1.2, 0), v(0, 0, 5 * s), red, F) end
-	sleeves(t, red, rgb(250, 236, 226))
-	-- parasol, half open, blades on the rim
-	haft(t, 3.4, 0.5, rgb(120, 82, 56), 0.16)
-	for i = 0, 7 do
-		local a = i * 45
-		local d = CFrame.Angles(0, 0, math.rad(a)).UpVector
-		add(t, "RHand", "Wedge", v(0.8, 0.1, 1.5), v(0, 0, -2.5) + d * 0.6, (CFrame.Angles(0, 0, math.rad(a)) * CFrame.Angles(math.rad(-50), 0, 0)), if i % 2 == 0 then red else rgb(250, 236, 226), F)
+	for i = 0, 6 do -- full moon ring of floating stones
+		local a = math.rad(i * 30)
+		add(t, "Torso", "Egg", v(0.42, 0.42, 0.42), v(math.cos(a) * 2.1, 1 + math.sin(a) * 2.1, 1.1), nil, pale, N)
 	end
 end }
 
-Looks.Ilse = { rgb(240, 214, 200), rgb(236, 226, 204), rgb(94, 86, 90), function(t)
-	local hair, cloth, gold, glass = rgb(228, 206, 150), rgb(240, 230, 208), rgb(220, 164, 60), rgb(150, 236, 222)
+Looks.Narudo = { rgb(244, 200, 160), rgb(240, 136, 40), rgb(52, 56, 84), function(t)
+	local hair, orange = rgb(250, 206, 70), rgb(240, 136, 40)
+	eyes(t, rgb(50, 130, 220)) cap(t, hair)
+	spikes(t, hair, { { 0, 60, 0.7 }, { 45, 50, 0.8 }, { -45, 50, 0.8 }, { 100, 30, 0.8 }, { -100, 30, 0.8 }, { 180, 45, 0.8 }, { 145, 15, 0.7 }, { -145, 15, 0.7 } })
+	add(t, "Head", "Block", v(0.4, 0.08, 0.05), v(0, -0.3, -0.63), nil, rgb(255, 255, 255))
+	add(t, "Head", "Block", v(0.3, 0.16, 0.05), v(0.4, -0.15, -0.6), v(0, -20, 20), rgb(250, 240, 220), F) -- sticking plaster
+	add(t, "Torso", "Block", v(2.12, 1.5, 1.12), v(0, 0.15, 0), nil, orange, F)
+	add(t, "Torso", "Block", v(2.3, 0.6, 1.3), v(0, 0.95, 0), nil, rgb(52, 56, 84), F)
+	add(t, "Torso", "Cylinder", v(0.1, 1.1, 1.1), v(0, 0.1, 0.6), v(0, 90, 0), rgb(90, 200, 240), N) -- wind-wheel crest
+	add(t, "Torso", "Block", v(0.7, 0.12, 2.6), v(-0.5, 0.6, 1.7), v(18, -12, 0), rgb(226, 74, 60), F) -- long scarf tail
+	sleeves(t, orange, rgb(52, 56, 84)) boots(t, rgb(40, 42, 60))
+	add(t, "RHand", "Egg", v(1.1, 1.1, 1.1), v(0, -0.7, -0.2), nil, rgb(150, 230, 255), N) -- a ball of wind, always half formed
+	add(t, "RHand", "Cylinder", v(0.08, 1.7, 1.7), v(0, -0.7, -0.2), v(0, 0, 70), rgb(230, 250, 255), G)
+end }
+
+Looks.Rulia = { rgb(240, 214, 200), rgb(236, 226, 204), rgb(94, 86, 90), function(t)
+	local hair, cloth, gold, glass = rgb(228, 206, 150), rgb(240, 230, 208), rgb(220, 164, 60), rgb(178, 232, 255)
 	eyes(t, rgb(40, 170, 150)) cap(t, hair) bangs(t, hair, 3, 0.5)
 	add(t, "Head", "Wedge", v(0.7, 0.5, 2.6), v(0, -0.6, 1.0), v(-100, 0, 0), hair)
 	coat(t, cloth, gold, 1.7) sleeves(t, cloth, gold) boots(t, rgb(110, 84, 62))
@@ -593,12 +762,13 @@ Looks.Ilse = { rgb(240, 214, 200), rgb(236, 226, 204), rgb(94, 86, 90), function
 	add(t, "Torso", "Block", v(0.4, 0.4, 0.12), v(0, 0.75, -0.62), v(0, 0, 45), glass, N)
 	haft(t, 1.4, 0.7, rgb(110, 84, 62))
 	add(t, "RHand", "Block", v(1.6, 0.3, 0.3), v(0, 0, -0.8), nil, gold, M)
-	add(t, "RHand", "Block", v(0.16, 1.1, 3.8), v(0, 0, -2.8), nil, glass, G)
-	add(t, "RHand", "Wedge", v(0.16, 1.1, 1.2), v(0, 0, -5.3), nil, glass, G)
-	add(t, "RHand", "Block", v(0.2, 0.12, 4), v(0, 0, -2.8), nil, rgb(220, 255, 250), N)
+	add(t, "RHand", "Block", v(0.14, 0.45, 3.8), v(0, 0, -2.8), nil, glass, G)
+	add(t, "RHand", "Wedge", v(0.14, 0.45, 1.2), v(0, 0, -5.3), nil, glass, G)
+	add(t, "RHand", "Block", v(0.2, 0.12, 4), v(0, 0, -2.8), nil, rgb(225, 246, 255), N)
+	add(t, "RHand", "Block", v(0.06, 0.16, 2.4), v(0, -0.5, 1.2), v(-35, 0, 0), rgb(250, 250, 255), F) -- ribbon
 end }
 
-Looks.Caspian = { rgb(110, 76, 58), rgb(228, 218, 196), rgb(64, 70, 98), function(t)
+Looks.Ishita = { rgb(110, 76, 58), rgb(228, 218, 196), rgb(64, 70, 98), function(t)
 	local hair, blue, gold = rgb(38, 38, 62), rgb(96, 156, 246), rgb(220, 164, 60)
 	eyes(t, blue) cap(t, hair)
 	spikes(t, hair, { { 35, 35, 0.7 }, { -20, 50, 0.7 }, { 90, 40, 0.6 }, { -90, 40, 0.6 }, { 180, 30, 0.8 } })
@@ -608,83 +778,82 @@ Looks.Caspian = { rgb(110, 76, 58), rgb(228, 218, 196), rgb(64, 70, 98), functio
 	add(t, "Torso", "Wedge", v(0.6, 0.14, 2.4), v(-0.5, 0.2, 1.3), v(-55, -10, 0), blue, F)
 	add(t, "Torso", "Block", v(2.14, 0.3, 1.14), v(0, -0.6, 0), nil, gold, F)
 	boots(t, rgb(92, 72, 58))
-	for _, h in { "RHand", "LHand" } do -- tuning-fork blades
-		add(t, h, "Block", v(0.24, 0.24, 1.0), v(0, 0, 0), nil, DARK, W)
-		add(t, h, "Block", v(0.16, 0.8, 0.3), v(0, 0, -0.6), nil, STEEL, M)
-		add(t, h, "Block", v(0.14, 0.2, 2.4), v(0, 0.3, -1.9), nil, STEEL, M)
-		add(t, h, "Block", v(0.14, 0.2, 2.4), v(0, -0.3, -1.9), nil, STEEL, M)
-		add(t, h, "Block", v(0.06, 0.1, 2.0), v(0, 0, -1.8), nil, blue, N)
+	-- bow of lamplight. It runs front to back at rest, so it stands upright when the arm comes up to aim
+	add(t, "LHand", "Block", v(0.3, 0.3, 0.9), v(0, -0.2, 0), nil, DARK, W)
+	for _, s in { -1, 1 } do
+		add(t, "LHand", "Block", v(0.2, 0.24, 1.5), v(0, -0.1, 1.05 * s), v(-12 * s, 0, 0), blue, N)
+		add(t, "LHand", "Block", v(0.18, 0.2, 1.5), v(0, 0.5, 2.25 * s), v(-48 * s, 0, 0), blue, N)
+		add(t, "LHand", "Block", v(0.3, 0.45, 0.45), v(0, 0, 1.75 * s), v(45, 0, 0), gold, M)
+	end
+	add(t, "LHand", "Block", v(0.05, 0.05, 5.4), v(0, 1.02, 0), nil, rgb(220, 236, 255), N)
+	add(t, "Torso", "Cylinder", v(1.8, 0.7, 0.7), v(0.4, 0.3, 0.85), v(0, 0, 70), gold, M) -- lamp quiver
+	add(t, "Torso", "Egg", v(0.6, 0.6, 0.6), v(0.75, 1.2, 0.85), nil, blue, N)
+end }
+
+Looks.Aizel = { rgb(240, 208, 182), rgb(240, 238, 244), rgb(236, 234, 240), function(t)
+	local hair, white, violet = rgb(96, 64, 48), rgb(240, 238, 244), rgb(150, 96, 220)
+	eyes(t, rgb(120, 72, 40)) cap(t, hair)
+	spikes(t, hair, { { 160, 10, 0.5 }, { -160, 10, 0.5 }, { 180, 25, 0.5 } }) -- swept back
+	add(t, "Head", "Wedge", v(0.18, 0.7, 0.2), v(0.15, 0.3, -0.66), v(180, 0, 16), hair) -- one loose strand
+	coat(t, white, violet, 2.0) sleeves(t, white, violet) boots(t, rgb(60, 50, 70))
+	add(t, "Torso", "Block", v(2.4, 0.5, 1.4), v(0, 0.98, 0.1), nil, white, F)
+	add(t, "Torso", "Block", v(0.5, 0.5, 0.14), v(0, 0.55, -0.62), v(0, 0, 45), violet, N)
+	for i = -1, 1 do -- shards of mirage, hanging in the air behind him
+		add(t, "Torso", "Block", v(0.7, 1.3, 0.06), v(i * 1.4, 1.5 - math.abs(i) * 0.4, 1.5), v(0, i * -20, i * 18), rgb(226, 206, 255), G)
+	end
+	haft(t, 1.1, 0.5, rgb(220, 164, 60))
+	add(t, "RHand", "Block", v(0.7, 0.2, 0.2), v(0, 0, -0.6), nil, rgb(220, 164, 60), M)
+	add(t, "RHand", "Block", v(0.1, 0.32, 3.4), v(0, 0, -2.4), nil, rgb(250, 244, 230), M) -- plain blade, lit from within
+	add(t, "RHand", "Block", v(0.14, 0.08, 3.4), v(0, -0.14, -2.4), nil, rgb(170, 120, 240), N)
+end }
+
+Looks.Ichiko = { rgb(240, 200, 164), rgb(36, 34, 44), rgb(34, 32, 42), function(t)
+	local hair, black = rgb(240, 122, 40), rgb(40, 38, 50)
+	eyes(t, rgb(130, 80, 40)) cap(t, hair)
+	spikes(t, hair, { { 10, 60, 0.5 }, { 60, 50, 0.6 }, { -60, 50, 0.6 }, { 120, 30, 0.6 }, { -120, 30, 0.6 }, { 180, 40, 0.6 } })
+	for _, s in { -1, 1 } do add(t, "Head", "Block", v(0.36, 0.09, 0.08), v(0.25 * s, 0.22, -0.65), v(0, 0, -16 * s), rgb(190, 90, 30)) end -- scowl
+	coat(t, black, rgb(240, 236, 226), 1.5) sleeves(t, black, rgb(240, 236, 226)) boots(t, rgb(30, 28, 34))
+	add(t, "Torso", "Block", v(0.3, 2.3, 0.1), v(0, 0.1, -0.64), v(0, 0, 38), rgb(170, 50, 50), F) -- blade strap
+	add(t, "Torso", "Block", v(0.7, 0.12, 1.8), v(0.7, -0.9, 1.4), v(-35, 14, 0), rgb(170, 50, 50), F)
+	haft(t, 1.8, 1.3, rgb(92, 66, 48), 0.3)
+	add(t, "RHand", "Egg", v(0.7, 0.8, 0.7), v(0, 0, 1.4), nil, BRASS, M) -- bell on the pommel
+	add(t, "RHand", "Block", v(0.24, 1.5, 4.4), v(0, 0.2, -2.7), nil, rgb(58, 56, 72), M) -- slab of a cleaver
+	add(t, "RHand", "Wedge", v(0.24, 1.5, 1.4), v(0, 0.2, -5.6), nil, rgb(58, 56, 72), M)
+	add(t, "RHand", "Block", v(0.28, 0.16, 4.4), v(0, -0.55, -2.7), nil, rgb(170, 160, 250), N)
+	for i = 0, 2 do add(t, "RHand", "Block", v(0.34, 1.6, 0.4), v(0, 0.2, -1 - i * 0.6), v(12, 0, 0), rgb(236, 228, 210), F) end -- wrappings
+end }
+
+Looks.Gozo = { rgb(248, 220, 202), rgb(40, 38, 60), rgb(34, 32, 50), function(t)
+	local hair, robe = rgb(244, 246, 252), rgb(44, 42, 68)
+	eyes(t, rgb(90, 190, 255)) cap(t, hair)
+	spikes(t, hair, { { 0, 75, 0.6 }, { 50, 60, 0.7 }, { -50, 60, 0.7 }, { 120, 45, 0.6 }, { -120, 45, 0.6 }, { 180, 55, 0.6 } })
+	for _, s in { -1, 1 } do add(t, "Head", "Cylinder", v(0.08, 0.5, 0.5), v(0.28 * s, 0.0, -0.72), v(0, 90, 0), rgb(24, 24, 40)) end -- round smoked glasses
+	add(t, "Head", "Block", v(0.2, 0.06, 0.06), v(0, 0.02, -0.72), nil, STEEL, M)
+	coat(t, robe, rgb(70, 66, 110), 1.2) sleeves(t, robe, rgb(70, 66, 110)) boots(t, rgb(24, 22, 34))
+	add(t, "Torso", "Cylinder", v(0.45, 1.6, 1.6), v(0, 1.0, 0), v(0, 0, 90), robe, F) -- high collar
+	add(t, "RHand", "Egg", v(0.9, 0.9, 0.9), v(0, -0.6, -0.5), nil, rgb(255, 80, 90), N) -- red in one hand, blue in the other
+	add(t, "LHand", "Egg", v(0.9, 0.9, 0.9), v(0, -0.6, -0.5), nil, rgb(80, 140, 255), N)
+end }
+
+Looks.Itatori = { rgb(242, 202, 170), rgb(44, 44, 66), rgb(40, 40, 58), function(t)
+	local hair, navy, red = rgb(236, 140, 136), rgb(44, 44, 70), rgb(214, 60, 56)
+	eyes(t, rgb(150, 90, 50))
+	add(t, "Head", "Egg", v(1.46, 0.9, 1.45), v(0, 0.02, 0.2), nil, rgb(70, 50, 50)) -- dark sides, bright top
+	add(t, "Head", "Egg", v(1.4, 1.0, 1.4), v(0, 0.45, 0.1), nil, hair)
+	spikes(t, hair, { { 0, 60, 0.5 }, { 50, 55, 0.5 }, { -50, 55, 0.5 }, { 180, 45, 0.5 } })
+	coat(t, navy, rgb(60, 60, 92), 0.3) sleeves(t, navy, red)
+	add(t, "Torso", "Egg", v(2.0, 0.9, 1.5), v(0, 0.95, 0.35), nil, red, F) -- hood
+	add(t, "Torso", "Block", v(0.14, 1.4, 0.06), v(0, 0.2, -0.62), nil, rgb(244, 200, 80), M)
+	boots(t, red)
+	for _, h in { "RHand", "LHand" } do -- wrapped fists, knuckles alight
+		add(t, h, "Block", v(1.2, 0.9, 1.2), v(0, 0, 0), nil, rgb(240, 232, 220), F)
+		for i = -1, 1 do add(t, h, "Cylinder", v(0.14, 0.4, 0.4), v(i * 0.36, -0.15, -0.66), v(0, 90, 0), rgb(80, 170, 255), N) end
 	end
 end }
 
-Looks.Edda = { rgb(250, 224, 204), rgb(246, 236, 214), rgb(226, 206, 170), function(t)
-	local hair, wax, flame = rgb(236, 130, 70), rgb(250, 240, 216), rgb(255, 196, 90)
-	eyes(t, rgb(200, 120, 40)) cap(t, hair) bangs(t, hair, 4, 0.45)
-	add(t, "Head", "Block", v(1.4, 1.0, 0.4), v(0, -0.3, 0.5), nil, hair)
-	add(t, "Head", "Cylinder", v(0.14, 1.7, 1.7), v(0, 0.75, 0.1), v(0, 0, 90), rgb(220, 164, 60), M) -- candle crown
-	for i = 0, 4 do
-		local a = math.rad(i * 72)
-		local x, z = math.sin(a) * 0.7, math.cos(a) * -0.7 + 0.1
-		add(t, "Head", "Cylinder", v(0.5, 0.2, 0.2), v(x, 1.05, z), v(0, 0, 90), wax)
-		add(t, "Head", "Egg", v(0.18, 0.32, 0.18), v(x, 1.42, z), nil, flame, N)
-	end
-	coat(t, wax, rgb(220, 164, 60), 1.8) sleeves(t, wax, rgb(220, 164, 60))
-	haft(t, 1.2, 0.5, rgb(220, 164, 60))
-	add(t, "RHand", "Block", v(0.3, 0.4, 2.8), v(0, 0, -2), nil, wax)
-	add(t, "RHand", "Egg", v(0.4, 0.5, 1.0), v(0, 0.05, -3.8), nil, flame, N)
-end }
-
-Looks.Bram = { rgb(188, 136, 104), rgb(206, 190, 160), rgb(80, 66, 58), function(t)
-	local cloth, bronze = rgb(232, 218, 188), rgb(186, 124, 54)
-	eyes(t, rgb(120, 80, 30))
-	add(t, "Head", "Block", v(1.2, 0.4, 0.3), v(0, -0.5, -0.5), nil, rgb(84, 58, 44))
-	add(t, "Head", "Egg", v(1.75, 1.5, 1.75), v(0, 0.45, 0.32), nil, cloth, F) -- hood
-	coat(t, cloth, bronze, 1.3) sleeves(t, cloth, bronze) boots(t, rgb(72, 56, 48))
-	for _, l in { "RArm", "LArm" } do -- bell pauldrons
-		add(t, l, "Egg", v(1.7, 1.2, 1.6), v(0, 0.75, 0), nil, bronze, M)
-		add(t, l, "Cylinder", v(0.2, 1.75, 1.75), v(0, 0.45, 0), v(0, 0, 90), rgb(220, 164, 60), M)
-	end
-	haft(t, 4.2, 1.1, rgb(92, 66, 48), 0.3)
-	add(t, "RHand", "Cylinder", v(1.8, 1.7, 1.7), v(0, 0, -3), v(0, 0, 90), bronze, M)
-	add(t, "RHand", "Cylinder", v(0.3, 2.2, 2.2), v(0, -0.95, -3), v(0, 0, 90), rgb(220, 164, 60), M)
-	add(t, "RHand", "Egg", v(0.6, 0.6, 0.6), v(0, -1.2, -3), nil, STEEL, M)
-end }
-
-Looks.Odile = { rgb(222, 180, 156), rgb(62, 58, 84), rgb(46, 42, 62), function(t)
-	local hair, robe, chalk = rgb(196, 200, 212), rgb(72, 58, 104), rgb(244, 244, 250)
-	eyes(t, rgb(90, 80, 140)) cap(t, hair) bangs(t, hair, 2, 0.5)
-	add(t, "Head", "Egg", v(0.85, 0.85, 0.85), v(0, 0.75, 0.6), nil, hair)
-	add(t, "Head", "Block", v(0.1, 0.1, 1.6), v(0, 0.8, 0.6), v(0, 70, 20), chalk) -- chalk hairpin
-	for _, s in { -1, 1 } do -- half-moon glasses
-		add(t, "Head", "Block", v(0.42, 0.06, 0.06), v(0.27 * s, -0.17, -0.68), nil, rgb(220, 180, 90), M)
-	end
-	coat(t, robe, rgb(196, 160, 230), 1.7) sleeves(t, robe, rgb(196, 160, 230)) boots(t, DARK)
-	add(t, "Torso", "Block", v(1.2, 0.08, 0.08), v(0.5, -1.4, -0.62), v(0, 0, 60), chalk)
-	add(t, "LHand", "Block", v(0.35, 1.5, 1.2), v(0, 0.1, -0.5), nil, rgb(110, 60, 70)) -- textbook
-	add(t, "LHand", "Block", v(0.28, 1.35, 1.25), v(0, 0.1, -0.52), nil, chalk)
-	add(t, "RHand", "Cylinder", v(3.4, 0.3, 0.3), v(0, 0, -1.3), v(0, 90, 0), chalk)
-	add(t, "RHand", "Cylinder", v(0.5, 0.42, 0.42), v(0, 0, 0.1), v(0, 90, 0), rgb(220, 180, 90), M)
-end }
-
-Looks.Teo = { rgb(206, 158, 124), rgb(66, 48, 84), rgb(58, 50, 70), function(t)
-	local hair, suit, gold = rgb(70, 46, 40), rgb(84, 56, 112), rgb(246, 200, 74)
-	eyes(t, rgb(190, 140, 30)) cap(t, hair)
-	add(t, "Head", "Cylinder", v(0.1, 1.9, 1.9), v(0, 0.75, 0.1), v(0, 0, 84), suit, F) -- brimmed hat
-	add(t, "Head", "Cylinder", v(0.7, 1.25, 1.25), v(-0.04, 1.1, 0.1), v(0, 0, 84), suit, F)
-	add(t, "Head", "Cylinder", v(0.18, 1.32, 1.32), v(0, 0.88, 0.1), v(0, 0, 84), gold, F)
-	coat(t, suit, rgb(240, 232, 220), 0.8) sleeves(t, suit, gold) boots(t, DARK)
-	add(t, "Torso", "Wedge", v(0.3, 0.9, 0.1), v(0, 0.3, -0.62), v(180, 0, 0), gold, F)
-	for i = -3, 3 do -- coin sash
-		add(t, "Torso", "Cylinder", v(0.1, 0.42, 0.42), v(i * 0.28, 0.1 + i * 0.2, -0.65), v(0, 90, 0), gold, M)
-	end
-	add(t, "LHand", "Block", v(0.3, 1.2, 0.95), v(0, 0, -0.45), nil, rgb(120, 44, 52)) -- ledger
-	haft(t, 3.6, 0.6, DARK, 0.2) -- cane
-	add(t, "RHand", "Cylinder", v(0.2, 0.9, 0.9), v(0, 0, -3.1), nil, gold, M)
-end }
-
-Looks.Wren = { rgb(244, 212, 190), rgb(70, 62, 96), rgb(48, 46, 66), function(t)
-	local hair, cloth, mir = rgb(240, 240, 246), rgb(92, 78, 128), rgb(176, 226, 250)
-	eyes(t, rgb(100, 180, 230)) cap(t, hair) bangs(t, hair, 5, 0.6)
+Looks.Sukuma = { rgb(244, 212, 190), rgb(70, 62, 96), rgb(48, 46, 66), function(t)
+	local hair, cloth, mir = rgb(240, 240, 246), rgb(92, 78, 128), rgb(255, 150, 150)
+	eyes(t, rgb(220, 50, 60)) cap(t, hair) bangs(t, hair, 5, 0.6)
 	add(t, "Head", "Wedge", v(0.35, 0.4, 0.8), v(-0.6, 0.1, -0.25), v(-90, 0, 0), rgb(54, 46, 70)) -- dark streak
 	spikes(t, hair, { { 160, 5, 0.6 }, { -160, 5, 0.6 }, { 180, 35, 0.6 } })
 	add(t, "Torso", "Block", v(2.1, 0.9, 1.1), v(0, 0.5, 0), nil, cloth, F)
@@ -698,18 +867,24 @@ Looks.Wren = { rgb(244, 212, 190), rgb(70, 62, 96), rgb(48, 46, 66), function(t)
 		add(t, h, "Block", v(0.2, 0.2, 0.7), v(0, 0, 0), nil, DARK)
 		add(t, h, "Wedge", v(0.1, 0.8, 1.9), v(0, 0.1, -1.2), nil, mir, G)
 	end
+	for _, s in { -1, 1 } do -- broken-mirror crown
+		add(t, "Head", "Wedge", v(0.12, 0.7, 0.35), v(0.3 * s, 1.05, -0.2), v(-10, 0, -10 * s), mir, G)
+		add(t, "Head", "Block", v(0.3, 0.05, 0.05), v(0.32 * s, -0.16, -0.68), v(0, 0, 18 * s), rgb(220, 50, 60), N)
+	end
+	add(t, "Head", "Wedge", v(0.12, 1.0, 0.4), v(0, 1.15, -0.2), v(-10, 0, 0), mir, G)
 end }
 
-Looks.Dusk = { rgb(132, 92, 72), rgb(60, 58, 96), rgb(50, 48, 72), function(t)
-	local hair, coatc, bolt = rgb(94, 100, 214), rgb(214, 176, 74), rgb(150, 170, 255)
+Looks.Mezumi = { rgb(240, 212, 190), rgb(60, 58, 96), rgb(50, 48, 72), function(t)
+	local hair, coatc, bolt = rgb(30, 30, 44), rgb(48, 46, 74), rgb(150, 170, 255)
 	eyes(t, rgb(110, 120, 250))
-	for i, p in { v(0, 0.7, 0.1), v(0.5, 0.55, 0), v(-0.5, 0.55, 0), v(0.3, 0.6, 0.5), v(-0.3, 0.6, 0.5), v(0.25, 0.7, -0.4), v(-0.25, 0.7, -0.4), v(0, 0.3, 0.6) } do
-		add(t, "Head", "Egg", v(0.85, 0.8, 0.85), p, nil, hair:Lerp(rgb(150, 160, 250), i % 3 * 0.2)) -- thundercloud hair
-	end
+	cap(t, rgb(30, 30, 44)) spikes(t, rgb(30, 30, 44), { { 0, 70, 0.8 }, { 55, 45, 0.9 }, { -55, 45, 0.9 }, { 110, 25, 0.8 }, { -110, 25, 0.8 }, { 180, 35, 0.9 } })
 	coat(t, coatc, rgb(72, 44, 104), 1.0) sleeves(t, coatc, rgb(72, 44, 104)) boots(t, rgb(72, 44, 104))
 	for i = -1, 1 do -- bottle belt
 		add(t, "Torso", "Cylinder", v(0.55, 0.42, 0.42), v(i * 0.6, -0.75, -0.72), v(0, 0, 90), if i == 0 then rgb(250, 220, 120) else bolt, N)
 		add(t, "Torso", "Cylinder", v(0.18, 0.2, 0.2), v(i * 0.6, -0.4, -0.72), v(0, 0, 90), rgb(170, 120, 80), W)
+	end
+	for _, s in { -1, 1 } do -- hound-ear hood
+		add(t, "Head", "Wedge", v(0.35, 0.8, 0.5), v(0.5 * s, 1.3, 0.1), v(0, 0, -14 * s), rgb(72, 44, 104), F)
 	end
 	-- storm jar on a pole
 	haft(t, 3.4, 0.8, rgb(96, 70, 54))
@@ -838,7 +1013,166 @@ return Costume
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
+        <Properties>
+          <string name="Name">Poses</string>
+          <string name="Source"><![CDATA[-- Body motion for every move, played by client/Effects.luau by turning joints, so no animation uploads are needed.
+-- One list per character: swing 1, 2, 3, finisher, Q, R, ultimate (the order of the "swing" effect's `move`).
+-- A frame is { seconds, joint = degrees }. RS/LS shoulders and RH/LH hips take a pitch (positive lifts
+-- the limb forward) or { pitch, yaw, roll }; W is the waist, a yaw (positive turns left) or { pitch, yaw, roll }.
+-- Joints left out of a frame go back to rest. After the last frame everything returns to rest.
+local Poses = {}
+
+Poses.Sanzi = { -- hands low, everything from the hips
+	{ { 0.08, RH = -30, LS = 30, RS = -20, W = 20 }, { 0.1, RH = 95, LS = -20, RS = -40, W = { 15, -20, 0 } } },
+	{ { 0.08, LH = -30, RS = 30, LS = -20, W = -20 }, { 0.1, LH = { 85, 30, 0 }, RS = -20, LS = -40, W = { 15, 25, 0 } } },
+	{ { 0.08, RH = { 40, 0, 60 }, W = { 0, 0, -20 } }, { 0.1, RH = { 80, -40, 30 }, RS = -30, LS = -30, W = { 10, 35, -15 } } },
+	{ { 0.18, RH = 150, RS = { 0, 0, 40 }, LS = { 0, 0, -40 }, W = { 18, 0, 0 } }, { 0.1, RH = 30, RS = -45, LS = -45, W = { -30, 0, 0 } }, { 0.12, RH = 20, W = { -20, 0, 0 } } },
+	{ { 0.1, RH = 50, LH = 50, W = { -20, 0, 0 } }, { 0.35, RH = 100, LH = -30, RS = -60, LS = -60, W = { 28, 0, 0 } } },
+	{ { 0.2, RH = 60, LH = 20, RS = 160, LS = 160 }, { 0.45, RH = 155, LH = -20, RS = { 0, 0, 60 }, LS = { 0, 0, -60 }, W = { 20, 0, 0 } }, { 0.12, RH = 10, LH = 50, W = { -35, 0, 0 } } },
+	{ { 0.3, RH = 60, RS = { 30, -30, 0 }, LS = { 30, 30, 0 }, W = { -15, 0, 0 } }, { 0.3, RH = { 90, 0, 20 }, RS = { -20, 0, 40 }, LS = { -20, 0, -40 }, W = { 18, 0, 0 } } },
+}
+Poses.Zoko = { -- spinning steps
+	{ { 0.07, RS = { 90, 60, 0 }, W = -50 }, { 0.1, RS = { 80, -60, 0 }, W = 45 } },
+	{ { 0.07, RS = { 80, -70, 0 }, W = 55 }, { 0.1, RS = { 95, 70, 0 }, W = -55, LH = 20 } },
+	{ { 0.07, RS = { 160, 30, 0 }, W = -30 }, { 0.1, RS = { 40, -40, 0 }, W = 60, RH = 25 } },
+	{ { 0.12, RS = { 150, 80, 0 }, LS = { 40, -60, 0 }, W = -75 }, { 0.12, RS = { 60, -80, 0 }, LS = { 70, 50, 0 }, W = 75, LH = -35 } },
+	{ { 0.14, RS = { 100, 90, 0 }, LS = { 100, -90, 0 }, W = -40 }, { 0.2, RS = { 90, -20, 0 }, LS = { 90, 20, 0 }, W = 30 } },
+	{ { 0.2, RS = { 20, 0, 100 }, LS = { 20, 0, -100 }, RH = 60, LH = 20 }, { 0.5, RS = { 0, 0, 130 }, LS = { 0, 0, -130 }, RH = -20, LH = -20 }, { 0.15, RS = 30, LS = 30, W = { -40, 0, 0 }, RH = 70 } },
+	{ { 0.5, RS = { 170, 20, 0 }, LS = { 0, 0, -80 }, W = -60 }, { 0.15, RS = { 70, -40, 0 }, W = 50 }, { 0.4, RS = { 95, 90, 0 }, W = -70 }, { 0.15, RS = { 85, -90, 0 }, LS = { 0, 0, -100 }, W = 80 } },
+}
+Poses.Duffy = { -- long straight punches, wound up from the back foot
+	{ { 0.09, RS = -50, LS = 60, W = -45 }, { 0.12, RS = 92, LS = -20, W = 40 } },
+	{ { 0.09, LS = -50, RS = 60, W = 45 }, { 0.12, LS = 92, RS = -20, W = -40 } },
+	{ { 0.09, RS = { -60, 0, 30 }, LS = 40, W = { 10, -50, 0 } }, { 0.12, RS = 100, LS = -35, W = { -12, 45, 0 }, LH = -25 } },
+	{ { 0.2, RS = -70, LS = -70, W = { 20, 0, 0 }, RH = -20 }, { 0.09, RS = 90, LS = 90, W = { -25, 0, 0 }, RH = 35 }, { 0.15, RS = 88, LS = 88, W = { -20, 0, 0 } } },
+	{ { 0.12, RS = { -80, 0, 20 }, LS = 80, W = -55, LH = 30 }, { 0.12, RS = 95, LS = -40, W = 45 }, { 0.2, RS = 20, LS = 30, W = { 10, -35, 0 } } },
+	{ { 0.3, RS = { 40, 0, 50 }, LS = { 40, 0, -50 }, W = { 18, 0, 0 }, RH = { 0, 0, 15 }, LH = { 0, 0, -15 } }, { 0.2, RS = { 60, 0, 100 }, LS = { 60, 0, -100 }, W = { -15, 0, 0 } } },
+	{ { 0.55, RS = -60, LS = { 90, 20, 0 }, W = { 0, -40, 0 }, RH = 40 }, { 0.1, RS = 95, LS = 10, W = 30 }, { 0.1, RS = 10, LS = 95, W = -30 }, { 0.1, RS = 95, LS = 10, W = 30 }, { 0.1, RS = 10, LS = 95, W = -30 }, { 0.4, RS = { -90, 0, 30 }, LS = 60, W = { 10, -60, 0 } }, { 0.12, RS = 100, LS = -60, W = { -20, 55, 0 }, LH = -40 } },
+}
+Poses.Shangs = { -- one hand on the sabre, the other never moves
+	{ { 0.1, RS = { 110, 50, 0 }, W = -15 }, { 0.09, RS = { 70, -35, 0 }, W = 15 } },
+	{ { 0.1, RS = { 70, -60, 0 }, W = 20 }, { 0.09, RS = { 100, 45, 0 }, W = -15 } },
+	{ { 0.1, RS = { 155, 15, 0 }, W = { 6, -10, 0 } }, { 0.09, RS = { 45, -10, 0 }, W = { -10, 10, 0 } } },
+	{ { 0.2, RS = { 40, 30, 0 }, W = -50, LH = -15 }, { 0.08, RS = 95, W = { -10, 45, 0 }, RH = 40 }, { 0.2, RS = 92, W = { -8, 40, 0 }, RH = 35 } },
+	{ { 0.28, RS = { 80, 100, 0 }, W = -60 }, { 0.1, RS = { 90, -80, 0 }, W = 60 }, { 0.3, RS = { 80, -85, 0 }, W = 55 } },
+	{ { 0.33, RS = { 10, 0, 10 }, W = { 8, 0, 0 } }, { 0.4, RS = { 15, 0, 15 }, W = { -14, 0, 0 } } },
+	{ { 0.65, RS = { 60, -20, 0 }, LS = { 60, 20, 0 }, W = { -10, 0, 0 } }, { 0.2, RS = { 175, 0, 10 }, LS = { 5, 0, -25 }, W = { 14, 0, 0 } }, { 0.6, RS = { 170, 0, 10 }, LS = { 5, 0, -25 }, W = { 10, 0, 0 } } },
+}
+Poses.Narudo = { -- turns that never stop
+	{ { 0.08, RS = { 80, 50, 20 }, LS = { 30, 0, -50 }, W = -35 }, { 0.1, RS = { 85, -50, 20 }, LS = { 30, 0, -70 }, W = 50 } },
+	{ { 0.08, RS = { 100, -60, 0 }, LS = { 50, 0, -30 }, W = 60 }, { 0.1, RS = { 60, 60, 30 }, LS = { 20, 0, -90 }, W = -50 } },
+	{ { 0.08, RS = { 30, 30, 60 }, LS = { 90, 0, -20 }, W = -60 }, { 0.1, RS = { 130, -30, 0 }, LS = { 0, 0, -60 }, W = 55, RH = 20 } },
+	{ { 0.13, RS = { 90, 0, 80 }, LS = { 90, 0, -80 }, W = { 15, 0, 0 } }, { 0.1, RS = { 90, -25, 0 }, LS = { 90, 25, 0 }, W = { -20, 0, 0 }, LH = 25 } },
+	{ { 0.12, RS = { 40, 100, 0 }, LS = 60, W = -70 }, { 0.12, RS = { 90, -40, 0 }, LS = { 0, 0, -50 }, W = 60 } },
+	{ { 0.1, RS = { 95, -20, 0 }, LS = { 70, 30, 0 }, W = { -15, 0, 0 }, LH = 35, RH = -15 }, { 0.7, RS = { 100, -20, 0 }, LS = { 75, 30, 0 }, W = { -20, 0, 0 }, LH = 35, RH = -15 } },
+	{ { 0.5, RS = { 175, 0, 0 }, LS = { 0, 0, -90 }, LH = 40 }, { 0.4, RS = { 90, 0, 90 }, LS = { 90, 0, -90 }, W = 70 }, { 0.4, RS = { 60, 0, 90 }, LS = { 120, 0, -90 }, W = -70 }, { 0.5, RS = { 120, 0, 90 }, LS = { 60, 0, -90 }, W = 70 }, { 0.3, RS = { 175, 0, 20 }, LS = { 175, 0, -20 }, W = { 15, 0, 0 } } },
+}
+Poses.Sazuke = { -- precise pecks from one leg
+	{ { 0.07, RS = 40, LS = 60, W = -40 }, { 0.07, RS = 92, LS = 40, W = 25 } },
+	{ { 0.07, RS = 30, LS = 70, W = -45 }, { 0.07, RS = 105, LS = 45, W = 30, LH = -20 } },
+	{ { 0.07, RS = 50, LS = 60, W = -40 }, { 0.07, RS = 75, LS = 30, W = { -12, 35, 0 }, RH = 30 } },
+	{ { 0.13, RS = { 60, 90, 0 }, LS = 50, W = { -30, -70, 0 }, RH = 50 }, { 0.14, RS = { 50, -90, 0 }, LS = { 30, 0, -60 }, W = { -30, 75, 0 }, RH = 40 } },
+	{ { 0.09, RS = 20, LS = 90, W = -50, RH = 85 }, { 0.35, RS = 95, LS = -40, W = 35, RH = 35, LH = -50 } },
+	{ { 0.1, RS = 20, LS = { 60, -80, 0 }, W = 55 }, { 0.16, RS = 20, LS = { 95, 80, 0 }, W = -50 } },
+	{ { 0.75, RS = { 60, 0, 10 }, LS = { 80, 20, 0 }, RH = 90, W = { 3, 0, 0 } }, { 0.12, RS = 95, LS = -50, W = 40, LH = -55, RH = 40 }, { 0.45, RS = 30, LS = 80, RH = 80 }, { 0.12, RS = 100, LS = -50, W = 40, LH = -55, RH = 40 }, { 0.45, RS = 30, LS = 80, LH = 80 }, { 0.15, RS = 110, LS = -70, W = 50, LH = -65, RH = 50 } },
+}
+Poses.Obido = { -- low hops and stabs
+	{ { 0.06, RS = { 60, 30, 0 }, W = { -15, -20, 0 }, RH = 25, LH = 25 }, { 0.07, RS = 85, W = { -15, 25, 0 } } },
+	{ { 0.06, LS = { 60, -30, 0 }, W = { -15, 20, 0 }, RH = 25, LH = 25 }, { 0.07, LS = 85, W = { -15, -25, 0 } } },
+	{ { 0.06, RS = { 40, 40, 0 }, LS = { 40, -40, 0 }, W = { 5, 0, 0 } }, { 0.07, RS = { 80, -20, 0 }, LS = { 80, 20, 0 }, W = { -25, 0, 0 }, LH = 30 } },
+	{ { 0.1, RS = { 90, 70, 0 }, LS = { 90, -70, 0 }, W = { 10, 0, 0 } }, { 0.06, RS = { 90, -10, 0 }, LS = { 90, 10, 0 } }, { 0.15, RS = { 30, 0, 60 }, LS = { 30, 0, -60 }, W = { 20, 0, 0 }, RH = 40, LH = 40 } },
+	{ { 0.12, RS = { 120, 0, 20 }, LS = { 30, 0, -20 } }, { 0.1, RS = { 70, 0, 20 }, LS = { 110, 0, -20 } }, { 0.1, RS = { 120, 0, 30 }, LS = { 60, 0, -30 } }, { 0.15, RS = { 80, 0, 50 }, LS = { 80, 0, -50 } } },
+	{ { 0.12, RS = { 60, -40, 0 }, LS = { 60, 40, 0 }, W = { -40, 0, 0 }, RH = 50, LH = 50 }, { 0.3, RS = { -40, 0, 70 }, LS = { -40, 0, -70 }, W = { -25, 0, 0 } } },
+	{ { 0.55, RS = { 30, -30, 0 }, LS = { 30, 30, 0 }, W = { -35, 0, 0 }, RH = 60, LH = 60 }, { 0.4, RS = { 20, 0, 140 }, LS = { 20, 0, -140 }, W = { 20, 0, 0 } }, { 0.4, RS = { 20, 0, 90 }, LS = { 20, 0, -90 }, W = { 10, 0, 0 } } },
+}
+Poses.Kaguna = { -- weight shifts before every blow
+	{ { 0.13, RS = { 130, 40, 0 }, LS = 70, W = { 5, -40, 0 }, LH = 20 }, { 0.12, RS = { 40, -30, 0 }, LS = 40, W = { -20, 30, 0 } } },
+	{ { 0.13, RS = { 60, -60, 0 }, LS = 80, W = { 0, 50, 0 }, RH = 20 }, { 0.12, RS = { 70, 50, 0 }, LS = 50, W = { -10, -45, 0 } } },
+	{ { 0.13, RS = 20, LS = 20, W = { -30, 0, 0 } }, { 0.12, RS = 130, LS = 110, W = { 18, 0, 0 } } },
+	{ { 0.26, RS = { 180, -10, 0 }, LS = { 180, 10, 0 }, W = { 25, 0, 0 }, RH = 45 }, { 0.1, RS = { 30, -10, 0 }, LS = { 30, 10, 0 }, W = { -50, 0, 0 } }, { 0.2, RS = { 32, -10, 0 }, LS = { 32, 10, 0 }, W = { -45, 0, 0 } } },
+	{ { 0.18, RS = { 150, 0, 20 }, LS = { 150, 0, -20 }, W = { 25, 20, 0 } }, { 0.14, RS = 70, LS = 70, W = { -25, -10, 0 }, LH = 35 } },
+	{ { 0.15, RS = { 80, -20, 0 }, LS = { 80, 20, 0 }, W = { -20, 0, 0 }, RH = 80, LH = 80 }, { 0.5, RS = { 45, -20, 0 }, LS = { 45, 20, 0 }, W = { -30, 0, 0 }, RH = 80, LH = 80 } },
+	{ { 0.6, RS = { 0, 0, 40 }, LS = { 0, 0, -40 }, W = { -30, 0, 0 }, RH = 35, LH = 35 }, { 0.35, RS = 90, LS = 30 }, { 0.35, RS = 30, LS = 100 }, { 0.35, RS = 120, LS = 30 }, { 0.3, RS = 160, LS = 160, W = { 15, 0, 0 } } },
+}
+Poses.Ishita = { -- bow arm steady, draw hand quick
+	{ { 0.08, LS = 90, RS = { 90, -45, 0 }, W = -35 }, { 0.08, LS = 92, RS = { 80, 60, 0 }, W = -40 } },
+	{ { 0.08, LS = 95, RS = { 95, -40, 0 }, W = -40 }, { 0.08, LS = 90, RS = { 90, 75, 0 }, W = -45, LH = 15 } },
+	{ { 0.08, LS = 85, RS = { 85, -40, 0 }, W = -30, RH = -15 }, { 0.08, LS = 90, RS = { 70, 70, 0 }, W = -45, RH = -15 } },
+	{ { 0.16, LS = { 90, 0, 60 }, RS = { 90, -30, 0 }, W = -40, LH = 25 }, { 0.12, LS = { 90, 0, 80 }, RS = { 100, 90, 0 }, W = -55, LH = 25 } },
+	{ { 0.36, LS = 92, RS = { 90, 80, 0 }, W = -60, LH = 20, RH = -20 }, { 0.08, LS = 95, RS = { 90, 130, 0 }, W = -65, LH = 20, RH = -20 }, { 0.2, LS = 90, RS = { 60, 130, 0 }, W = -55 } },
+	{ { 0.06, RS = { 20, 0, 40 }, LS = { 120, 0, -10 }, W = 40, RH = 35 }, { 0.12, RS = { 120, 0, 10 }, LS = { 20, 0, -40 }, W = -40, LH = 35 } },
+	{ { 0.55, LS = 150, RS = { 150, 60, 0 }, W = { 15, -40, 0 } }, { 0.12, LS = 90, RS = { 90, -20, 0 }, W = -40 }, { 0.12, LS = 90, RS = { 90, 80, 0 }, W = -50 }, { 0.12, LS = 90, RS = { 90, -20, 0 }, W = -40 }, { 0.12, LS = 90, RS = { 90, 80, 0 }, W = -50 }, { 0.45, LS = 95, RS = { 90, 100, 0 }, W = -65, LH = 30, RH = -25 }, { 0.08, LS = 95, RS = { 80, 140, 0 }, W = -60 } },
+}
+Poses.Rulia = { -- a measured greatsword form
+	{ { 0.12, RS = { 150, 30, 0 }, LS = { 120, 20, 0 }, W = -20 }, { 0.12, RS = { 40, -30, 0 }, LS = { 40, 20, 0 }, W = 25 } },
+	{ { 0.12, RS = { 40, -50, 0 }, LS = { 50, 30, 0 }, W = 40 }, { 0.12, RS = { 140, 30, 0 }, LS = { 100, 0, 0 }, W = -25 } },
+	{ { 0.12, RS = { 95, 80, 0 }, LS = { 80, 60, 0 }, W = -50 }, { 0.12, RS = { 90, -50, 0 }, LS = { 80, -10, 0 }, W = 45 } },
+	{ { 0.15, RS = { 70, 30, -40 }, LS = { 60, 0, 0 }, W = -40 }, { 0.09, RS = { 110, -10, -40 }, LS = { 30, 0, -20 }, W = 30, RH = 30 } },
+	{ { 0.12, LS = { 100, 50, 0 }, RS = 10, W = -30 }, { 0.12, LS = { 100, -50, 0 }, RS = 10, W = 35 }, { 0.15, LS = 95, RS = 10 } },
+	{ { 0.42, RS = { 90, 95, 0 }, LS = { 90, 70, 0 }, W = -65, RH = -20 }, { 0.12, RS = { 90, -70, 0 }, LS = { 80, -30, 0 }, W = 70, RH = 35 }, { 0.25, RS = { 80, -75, 0 }, LS = 30, W = 60 } },
+	{ { 0.55, RS = { 178, 0, 0 }, LS = { 178, 0, 0 }, W = { 8, 0, 0 } }, { 0.7, RS = { 178, 0, 15 }, LS = { 90, 0, -80 } }, { 0.7, RS = { 178, 0, 15 }, LS = { 60, 0, -60 } }, { 0.15, RS = 35, LS = 40, W = { -30, 0, 0 }, LH = 40 } },
+}
+Poses.Ichiko = { -- momentum carries him round
+	{ { 0.12, RS = { 70, 90, 0 }, LS = { 60, 30, 0 }, W = -70 }, { 0.14, RS = { 80, -70, 0 }, LS = { 50, -20, 0 }, W = 65, LH = 15 } },
+	{ { 0.1, RS = { 80, -90, 0 }, LS = { 60, 0, 0 }, W = 75 }, { 0.15, RS = { 75, 80, 0 }, LS = { 70, 40, 0 }, W = -70, RH = 15 } },
+	{ { 0.12, RS = { 160, 60, 0 }, LS = { 140, 20, 0 }, W = { 10, -40, 0 } }, { 0.12, RS = { 30, -50, 0 }, LS = { 30, 0, 0 }, W = { -25, 45, 0 }, RH = 20 } },
+	{ { 0.16, RS = { 30, 30, 0 }, LS = { 40, 0, 0 }, W = { -10, -40, 0 }, LH = 25 }, { 0.1, RS = 95, LS = 95, W = { -25, 10, 0 }, RH = 45, LH = -30 }, { 0.18, RS = 90, LS = 90, W = { -20, 5, 0 }, RH = 40, LH = -25 } },
+	{ { 0.23, RS = { -20, 60, 40 }, LS = { 50, 40, 0 }, W = -60 }, { 0.15, RS = { 100, -60, 0 }, LS = { 90, -40, 0 }, W = { 5, 65, 0 } } },
+	{ { 0.1, RS = { -50, 0, 30 }, LS = { 60, 0, 0 }, W = -50, RH = 40 }, { 0.35, RS = { 100, -20, 0 }, LS = { 100, 20, 0 }, W = { -30, 20, 0 }, LH = -45, RH = 45 } },
+	{ { 0.55, RS = { 90, 80, 0 }, LS = { 80, 50, 0 }, W = -60 }, { 0.2, RS = { 90, -80, 0 }, LS = { 70, 0, 0 }, W = 60 }, { 0.6, RS = { 90, 90, 0 }, LS = { 80, 50, 0 }, W = -70 }, { 0.2, RS = { 90, -80, 0 }, LS = { 70, 0, 0 }, W = 70 }, { 0.6, RS = 180, LS = 180, W = { 25, 0, 0 } }, { 0.12, RS = 30, LS = 30, W = { -48, 0, 0 } } },
+}
+Poses.Aizel = { -- upright, unhurried
+	{ { 0.09, RS = { 60, 20, 0 } }, { 0.1, RS = { 95, -10, 0 }, W = 8 } },
+	{ { 0.09, RS = { 90, 45, 0 }, W = -8 }, { 0.1, RS = { 90, -35, 0 }, W = 10 } },
+	{ { 0.09, RS = { 130, 0, 0 }, W = -5 }, { 0.1, RS = { 70, 0, 0 }, LS = { 0, 0, -20 } } },
+	{ { 0.14, LS = { 90, 30, 0 }, RS = 20, W = -15 }, { 0.08, LS = { 100, 0, 30 }, RS = 20, W = -20 }, { 0.2, LS = { 60, 0, -20 }, RS = 20 } },
+	{ { 0.14, RS = { 120, 0, 30 } }, { 0.2, RS = { 100, 0, -50 }, W = 10 } },
+	{ { 0.1, RS = { 100, 0, 0 }, LS = { 0, 0, -30 }, W = { 6, 0, 0 } }, { 0.9, RS = { 105, 0, 0 }, LS = { 0, 0, -35 }, W = { 6, 0, 0 } } },
+	{ { 0.65, RS = { 80, -20, 0 }, LS = { 80, 20, 0 }, W = { -12, 0, 0 } }, { 0.6, RS = { 40, 0, 80 }, LS = { 40, 0, -80 }, W = { 14, 0, 0 } }, { 0.6, RS = { 30, 0, 70 }, LS = { 30, 0, -70 }, W = { 10, 0, 0 } } },
+}
+Poses.Itatori = { -- short hooks from a boxer's guard
+	{ { 0.07, RS = { 110, 20, 0 }, LS = -25, W = -20 }, { 0.08, RS = { 70, -20, 0 }, LS = -25, W = 25 } },
+	{ { 0.07, LS = 30, RS = 20, W = 40 }, { 0.07, LS = 95, RS = -20, W = -45, LH = 25 } },
+	{ { 0.07, RS = { 40, 60, 0 }, LS = 60, W = -45 }, { 0.08, RS = { 100, -30, 0 }, LS = 20, W = 40, RH = 25 } },
+	{ { 0.13, LS = { -20, 0, -20 }, RS = 60, W = { -15, 50, 0 }, LH = 20 }, { 0.09, LS = { 130, 0, 0 }, RS = -30, W = { 12, -40, 0 }, LH = 35 } },
+	{ { 0.1, LS = { 80, 60, 0 }, RS = -30, W = { -25, -50, 0 } }, { 0.3, LS = { 80, 70, 0 }, RS = -45, W = { -30, -65, 0 }, LH = 50, RH = -40 } },
+	{ { 0.12, LS = { 70, 20, 0 }, RS = { 60, -20, 0 }, W = { -20, 0, 0 } }, { 0.15, LS = { 85, -30, 0 }, RS = { 150, 0, 20 }, W = { 8, 0, 0 } }, { 0.12, LS = { 80, 0, 0 }, RS = { 50, 0, 0 }, W = { -10, 0, 0 } } },
+	{ { 0.45, RS = { 60, 0, 30 }, LS = { 60, 0, -30 }, W = { -20, 0, 0 } }, { 0.15, RS = 95, LS = 20, W = 35 }, { 0.18, RS = 20, LS = 95, W = -35 }, { 0.18, RS = 95, LS = 20, W = 35 }, { 0.18, RS = 20, LS = 95, W = -35 }, { 0.35, RS = -50, LS = 60, W = { 5, -60, 0 } }, { 0.1, RS = 105, LS = -30, W = { -15, 55, 0 }, RH = 45 } },
+}
+Poses.Mezumi = { -- lazy and off balance
+	{ { 0.1, RS = { 50, 40, 30 }, W = { 0, -20, 12 } }, { 0.12, RS = { 90, -40, 10 }, W = { 0, 25, -14 } } },
+	{ { 0.1, RS = { 110, -40, 0 }, LS = { 20, 0, -40 }, W = { 0, 30, -15 } }, { 0.12, RS = { 60, 50, 30 }, W = { 0, -30, 16 }, LH = 25 } },
+	{ { 0.1, RS = { 10, 0, 60 }, W = { 0, 0, 18 } }, { 0.12, RS = { 140, 0, 20 }, LS = { 10, 0, -60 }, W = { 10, 0, -18 }, RH = 25 } },
+	{ { 0.05, RS = 130, W = 8 }, { 0.05, RS = 100, W = -8 }, { 0.05, RS = 130, W = 8 }, { 0.12, RS = 45, LS = { 0, 0, -50 }, W = { -28, 0, 0 } } },
+	{ { 0.14, LS = { 140, 30, 0 }, W = { 10, 0, 0 } }, { 0.12, LS = -40, W = { -10, 30, 0 } }, { 0.14, LS = 100, W = { 0, -25, 0 } } },
+	{ { 0.08, RS = 20, LS = 20, W = { -30, 0, 0 }, RH = 60, LH = 60 }, { 0.45, RS = { 0, 0, 110 }, LS = { 170, 0, 0 }, W = { 15, 0, 10 }, RH = -15, LH = 40 } },
+	{ { 0.55, RS = { 90, 0, 0 }, LS = { 90, 20, 0 }, W = { 0, 0, 10 } }, { 0.6, RS = { 110, 0, 0 }, LS = { 150, 0, 0 }, W = { 12, 0, -10 } }, { 0.7, RS = { 70, -20, 0 }, LS = { 70, 20, 0 }, W = { -25, 0, 0 } }, { 0.2, RS = { 100, 0, 70 }, LS = { 100, 0, -70 }, W = { 20, 0, 0 } } },
+}
+Poses.Gozo = { -- impatient marking
+	{ { 0.06, RS = { 100, 15, 0 } }, { 0.06, RS = { 85, -15, 0 } } },
+	{ { 0.06, RS = { 80, -20, 0 }, W = 5 }, { 0.06, RS = { 105, 20, 0 }, W = -5 } },
+	{ { 0.06, RS = { 115, 0, 0 }, LS = { 50, 20, 0 } }, { 0.06, RS = { 80, 0, 0 }, LS = { 50, 20, 0 } } },
+	{ { 0.08, RS = { 120, 40, 0 }, LS = { 50, 20, 0 } }, { 0.08, RS = { 70, -40, 0 }, LS = { 50, 20, 0 } }, { 0.08, RS = { 120, -40, 0 }, LS = { 50, 20, 0 } }, { 0.08, RS = { 70, 40, 0 }, LS = { 50, 20, 0 } } },
+	{ { 0.33, RS = { 90, 0, 0 }, LS = { 95, 0, 0 }, W = { 0, -15, 0 } }, { 0.22, RS = { 90, 0, 0 }, LS = { 20, 0, -30 }, W = { 0, 20, 0 } } },
+	{ { 0.1, RS = { 60, 30, 0 }, W = -10 }, { 0.1, RS = { 90, 40, 0 } }, { 0.1, RS = { 120, 0, 0 } }, { 0.1, RS = { 90, -40, 0 }, W = 10 }, { 0.1, RS = { 60, 0, 0 } } },
+	{ { 0.55, RS = { 130, 30, 0 }, LS = { 130, -30, 0 }, W = { 6, 0, 0 } }, { 0.45, RS = { 60, 60, 0 }, LS = { 130, -10, 0 } }, { 0.6, RS = { 60, 40, 0 }, LS = { 60, -40, 0 }, W = { -8, 0, 0 } }, { 0.15, RS = { 95, -30, 0 }, LS = { 95, 30, 0 }, W = { -15, 0, 0 } } },
+}
+Poses.Sukuma = { -- crossing hands, mirrored
+	{ { 0.06, RS = { 80, -50, 0 }, LS = { 20, 0, -20 }, W = 20 }, { 0.08, RS = { 80, 60, 0 }, LS = { 20, 0, -20 }, W = -30 } },
+	{ { 0.06, LS = { 80, 50, 0 }, RS = { 20, 0, 20 }, W = -20 }, { 0.08, LS = { 80, -60, 0 }, RS = { 20, 0, 20 }, W = 30 } },
+	{ { 0.06, RS = { 130, -30, 0 }, LS = { 130, 30, 0 } }, { 0.08, RS = { 40, 50, 0 }, LS = { 40, -50, 0 }, W = { -15, 0, 0 } } },
+	{ { 0.14, RS = { 90, -70, 0 }, LS = { 90, 70, 0 }, W = { -25, 0, 0 }, RH = 25 }, { 0.1, RS = { 100, 90, 0 }, LS = { 100, -90, 0 }, W = { 20, 0, 0 } }, { 0.14, RS = { 90, 95, 0 }, LS = { 90, -95, 0 }, W = { 15, 0, 0 } } },
+	{ { 0.1, RS = { 60, -60, 0 }, LS = { 60, 60, 0 }, W = 15 }, { 0.12, RS = { 95, 45, 0 }, LS = { 95, -45, 0 }, W = -10, LH = 25 } },
+	{ { 0.07, RS = { 100, -30, 0 }, LS = { 100, 30, 0 }, W = { -10, 90, 0 } }, { 0.14, RS = { 30, 0, 50 }, LS = { 30, 0, -50 }, W = { 0, -30, 0 }, RH = 30, LH = -20 } },
+	{ { 0.65, RS = { 100, -45, 0 }, LS = { 100, 45, 0 }, W = { -8, 0, 0 } }, { 0.12, RS = { 95, 60, 0 }, LS = { 60, 45, 0 }, W = -30 }, { 0.18, RS = { 60, -45, 0 }, LS = { 95, -60, 0 }, W = 30 }, { 0.18, RS = { 170, 0, 0 }, LS = { 30, 0, 0 } }, { 0.18, RS = { 30, 0, 0 }, LS = { 170, 0, 0 } }, { 0.45, RS = { 90, -20, 0 }, LS = { 90, 20, 0 } }, { 0.12, RS = { 60, 0, 90 }, LS = { 60, 0, -90 }, W = { 18, 0, 0 } } },
+}
+
+return Poses
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">ShipMath</string>
           <string name="Source"><![CDATA[-- Pure sailing maths: no Instances, so tests/run.luau can check it outside Studio.
@@ -914,15 +1248,15 @@ return ShipMath
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="23">
+  <Item class="ServerScriptService" referent="25">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="24">
+    <Item class="Folder" referent="26">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Combat</string>
           <string name="Source"><![CDATA[-- Runs every attack. Clients only ask; the server checks cooldowns and decides who is hit.
@@ -939,6 +1273,10 @@ local Combat = {}
 local cooldowns = {} -- [player] = { [slot] = time ready }
 local speeds = {} -- [model] = { { mult, untilTime } }
 local armors = {} -- [model] = { { mult, untilTime } }
+local marks = {} -- [model] = { { mult, untilTime } }: extra damage taken
+local guards = {} -- [model] = { ends, ab, ctx }
+local stunSafe = {} -- [model] = time the next stun may land
+local fighters = {} -- [player] = combo and passive state, see fighter()
 local shots = {}
 local zones = {}
 local shotId = 0
@@ -1008,6 +1346,36 @@ local function shove(model, root, velocity)
 	end
 end
 
+local function stunned(model)
+	return (model:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow()
+end
+
+local function fighter(player)
+	local f = fighters[player]
+	if not f then
+		f = { combo = 0, lastSwing = -1e9, lastCast = -1e9, evadeAt = 0, momentum = 0, momentumAt = -1e9, count = 0, debts = {} }
+		fighters[player] = f
+	end
+	return f
+end
+
+local function passiveOf(player, kind)
+	local def = player and Characters.ById[player:GetAttribute("Character") or ""]
+	return if def and def.passive.kind == kind then def.passive else nil
+end
+
+local function charge(player, amount)
+	player:SetAttribute("Ult", math.min(100, (player:GetAttribute("Ult") or 0) + amount))
+end
+
+local function refund(player, slot, seconds)
+	local cds, ready = cooldowns[player], player:GetAttribute("Ready" .. slot)
+	if cds and cds[slot] and ready then
+		cds[slot] -= seconds
+		player:SetAttribute("Ready" .. slot, ready - seconds)
+	end
+end
+
 -- Everyone alive who is not in `crew`, within radius of a point.
 local function foes(crew, pos, radius)
 	local out = {}
@@ -1037,7 +1405,165 @@ local function allies(crew, pos, radius)
 	return out
 end
 
--- src: { crew, player?, model? }   fx: ability fields (damage, knock, pull, stun, slow)
+-- passives ------------------------------------------------------------------------
+-- Damage multiplier and flat bonus for the attacker. Only moves from a kit have src.slot; cannons do not.
+local function outgoing(src, target)
+	local player, mult, bonus = src.player, 1, 0
+	if not player or not src.slot then
+		return mult, bonus
+	end
+	local f, now = fighter(player), os.clock()
+	local hum, root = Util.living(src.model)
+	local p = passiveOf(player, "afterburn")
+	if p and src.slot == 0 and now - f.lastCast < p.duration then
+		mult *= p.mult
+	end
+	p = passiveOf(player, "grit")
+	if p and hum and hum.Health < hum.MaxHealth * p.below then
+		mult *= p.mult
+	end
+	p = passiveOf(player, "distance")
+	if p and root and (root.Position - target.root.Position).Magnitude >= p.min then
+		mult *= p.mult
+	end
+	p = passiveOf(player, "brittle")
+	if p and (stunned(target.model) or strongest(speeds, target.model) < 1) then
+		mult *= p.mult
+	end
+	p = passiveOf(player, "momentum")
+	if p then
+		f.momentum = if now - f.momentumAt < p.window then math.min(p.max, f.momentum + 1) else 0
+		f.momentumAt = now
+		mult *= 1 + p.step * f.momentum
+	end
+	p = passiveOf(player, "debt")
+	if p then
+		local owed = f.debts[target.model]
+		if owed and now > owed.ends then
+			owed = nil
+		end
+		if src.slot == 0 then
+			f.debts[target.model] = { n = math.min(p.max, (if owed then owed.n else 0) + 1), ends = now + p.window }
+		elseif owed then
+			bonus += p.each * owed.n
+			f.debts[target.model] = nil
+		end
+	end
+	return mult, bonus
+end
+
+-- Damage multiplier for the person being hit.
+local function incoming(victim, target, from)
+	if not victim then
+		return 1
+	end
+	local mult = 1
+	local p = passiveOf(victim, "front")
+	local toward = from - target.root.Position
+	if p and toward.Magnitude > 0.1 and toward.Unit:Dot(target.root.CFrame.LookVector) > 0.3 then
+		mult *= p.mult
+	end
+	p = passiveOf(victim, "still")
+	if p and target.hum.MoveDirection.Magnitude < 0.1 then
+		mult *= p.mult
+	end
+	for _, mate in Players:GetPlayers() do
+		p = passiveOf(mate, "aura")
+		if p and mate:GetAttribute("Crew") == victim:GetAttribute("Crew") then
+			local _, root = Util.living(mate.Character)
+			if root and (root.Position - target.root.Position).Magnitude <= p.radius then
+				mult *= p.mult
+				break -- two of them do not stack
+			end
+		end
+	end
+	return mult
+end
+
+-- What happens after a kit move lands.
+local function landed(src, target)
+	local player = src.player
+	local f = fighter(player)
+	src.landed = (src.landed or 0) + 1
+	if src.slot > 0 then
+		local p = passiveOf(player, "chain")
+		if p and src.landed == 1 then
+			for slot = 1, 2 do
+				if slot ~= src.slot then
+					refund(player, slot, p.refund)
+				end
+			end
+		end
+		p = passiveOf(player, "proof")
+		src.struck = src.struck or {}
+		if p and not src.struck[target.model] then
+			src.struck[target.model] = true
+			src.people = (src.people or 0) + 1
+			if src.people == p.hits then
+				refund(player, 1, p.refund)
+				refund(player, 2, p.refund)
+			end
+		end
+	end
+	-- these two hit again without src.slot, so they cannot set themselves off
+	local plain = { crew = src.crew, player = player, model = src.model }
+	local p = passiveOf(player, "static")
+	if p then
+		f.count += 1
+		if f.count % p.every == 0 then
+			for _, t in foes(src.crew, target.root.Position, p.radius) do
+				if t.model ~= target.model then
+					Combat.effect("nova", { pos = t.root.Position, radius = 4, color = src.color })
+					Combat.hit(plain, t, { damage = p.damage }, target.root.Position)
+					break
+				end
+			end
+		end
+	end
+	p = passiveOf(player, "bleed")
+	if p and src.slot == 0 then
+		task.spawn(function()
+			for _ = 1, p.ticks do
+				task.wait(1)
+				if target.hum.Health <= 0 or not target.root.Parent then
+					return
+				end
+				Combat.hit(plain, target, { damage = p.damage }, target.root.Position)
+			end
+		end)
+	end
+end
+
+-- True when a guard or a passive makes the hit miss.
+local function avoided(src, target, victim)
+	local g = guards[target.model]
+	if g then
+		guards[target.model] = nil
+		if os.clock() < g.ends then
+			local ctx, reply = g.ctx, g.ab.reply
+			local _, enemyRoot = Util.living(src.model)
+			if g.ab.behind and enemyRoot and (enemyRoot.Position - ctx.root.Position).Magnitude < 60 then
+				Combat.effect("nova", { pos = ctx.root.Position, radius = 5, color = ctx.color })
+				ctx.model:PivotTo(enemyRoot.CFrame * CFrame.new(0, 0.5, 4))
+			end
+			Combat.effect("nova", { pos = ctx.root.Position, radius = reply.radius, color = ctx.color })
+			for _, t in foes(ctx.src.crew, ctx.root.Position, reply.radius) do
+				Combat.hit(ctx.src, t, reply, ctx.root.Position)
+			end
+			return true
+		end
+	end
+	local p = passiveOf(victim, "evade")
+	if p and os.clock() >= fighter(victim).evadeAt then
+		fighter(victim).evadeAt = os.clock() + p.every
+		Combat.effect("buff", { model = target.model, duration = 0.5, color = Characters.ById[victim:GetAttribute("Character")].color })
+		return true
+	end
+	return false
+end
+
+-- src: { crew, player?, model?, slot?, color? }
+-- fx: move fields (damage, knock, pull, gather, stun, slow, mark). `from` is where the hit came from.
 function Combat.hit(src, target, fx, from)
 	local victim = Players:GetPlayerFromCharacter(target.model)
 	if victim and src.player then
@@ -1047,40 +1573,66 @@ function Combat.hit(src, target, fx, from)
 	end
 	if fx.damage and fx.damage > 0 then
 		local low = strongest(armors, target.model)
-		local amount = fx.damage * low
+		if low == 0 or avoided(src, target, victim) then -- armor 0: attacks pass through
+			return false
+		end
+		local _, marked = strongest(marks, target.model)
+		local mult, bonus = outgoing(src, target)
+		local amount = (fx.damage * mult + bonus) * low * marked * incoming(victim, target, from)
 		if src.player then
 			target.model:SetAttribute("LastHit", src.player.UserId)
+			if src.slot and src.slot ~= 3 then
+				charge(src.player, amount * Config.Combat.ULT_DEALT)
+			end
+		end
+		if victim then
+			charge(victim, amount * Config.Combat.ULT_TAKEN)
 		end
 		target.hum:TakeDamage(amount)
 		Combat.effect("number", { pos = target.root.Position, amount = math.max(1, math.floor(amount + 0.5)) })
+		if src.player and src.slot then
+			landed(src, target)
+		end
 	end
+	local boots = passiveOf(victim, "grounded")
+	local push_ = if boots then boots.mult else 1
 	local away = target.root.Position - from
 	away = Vector3.new(away.X, 0, away.Z)
-	away = if away.Magnitude > 0.1 then away.Unit else Vector3.zAxis
+	local gap = away.Magnitude
+	away = if gap > 0.1 then away.Unit else Vector3.zAxis
 	if fx.knock then
-		shove(target.model, target.root, away * fx.knock + Vector3.new(0, fx.knock * 0.35, 0))
-	elseif fx.pull and src.model then
+		shove(target.model, target.root, (away * fx.knock + Vector3.new(0, fx.knock * 0.35, 0)) * push_)
+	elseif fx.gather then -- toward the middle of the attack
+		if gap > 3 then
+			shove(target.model, target.root, (away * -math.min(fx.gather, gap * 4) + Vector3.new(0, 12, 0)) * push_)
+		end
+	elseif fx.pull and src.model then -- toward the attacker
 		local _, r = Util.living(src.model)
 		if r then
 			local d = r.Position - target.root.Position
 			if d.Magnitude > 6 then
-				shove(target.model, target.root, d.Unit * fx.pull + Vector3.new(0, 22, 0))
+				shove(target.model, target.root, (d.Unit * fx.pull + Vector3.new(0, 22, 0)) * push_)
 			end
 		end
 	end
-	if fx.stun then
+	if fx.stun and os.clock() >= (stunSafe[target.model] or 0) then
+		stunSafe[target.model] = os.clock() + fx.stun + Config.Combat.STUN_IMMUNITY
 		push(speeds, target.model, 0, fx.stun)
 		target.model:SetAttribute("StunnedUntil", workspace:GetServerTimeNow() + fx.stun)
 	end
 	if fx.slow then
 		push(speeds, target.model, fx.slow, 2.5)
 	end
+	if fx.mark then
+		push(marks, target.model, fx.mark, 4)
+	end
 	Combat.refreshSpeed(target.model)
 	return true
 end
 
 -- projectiles --------------------------------------------------------------------
-function Combat.shoot(src, origin, velocity, fx, color, ownShip)
+-- tally: hits per target, shared by every shot of one cast, so a fan cannot land in full on one person
+function Combat.shoot(src, origin, velocity, fx, color, ownShip, tally)
 	shotId += 1
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -1098,15 +1650,21 @@ function Combat.shoot(src, origin, velocity, fx, color, ownShip)
 	end
 	params.FilterDescendantsInstances = skip
 	params.IgnoreWater = false
-	table.insert(shots, { id = shotId, src = src, p = origin, vel = velocity, g = fx.gravity or 0, fx = fx, params = params, color = color, dies = os.clock() + (fx.life or 1.6) })
-	Combat.effect("projectile", { id = shotId, pos = origin, vel = velocity, gravity = fx.gravity or 0, size = fx.size or 1, color = color, life = fx.life or 1.6 })
+	table.insert(shots, { id = shotId, src = src, p = origin, vel = velocity, g = fx.gravity or 0, fx = fx, params = params, color = color, tally = tally, nextSteer = 0, dies = os.clock() + (fx.life or 1.6) })
+	Combat.effect("projectile", { id = shotId, pos = origin, vel = velocity, gravity = fx.gravity or 0, size = fx.size or 1, color = color, life = fx.life or 1.6, look = fx.look })
 end
 
 local function explode(shot, pos, hitPart, isWater)
 	local fx = shot.fx
-	Combat.effect("impact", { id = shot.id, pos = pos, radius = fx.blast or 3, color = shot.color, water = isWater })
+	Combat.effect("impact", { id = shot.id, pos = pos, radius = fx.blast or 3, color = shot.color, water = isWater, element = fx.element or shot.src.element })
 	for _, t in foes(shot.src.crew, pos, (fx.blast or 3) + 1.5) do
-		Combat.hit(shot.src, t, fx, pos)
+		local hits = shot.tally and shot.tally[t.model] or 0
+		if not shot.tally or hits < fx.maxHits then
+			if shot.tally then
+				shot.tally[t.model] = hits + 1
+			end
+			Combat.hit(shot.src, t, fx, pos)
+		end
 	end
 	local ship = Ships.fromPart(hitPart)
 	if ship and ship.crew ~= shot.src.crew and fx.hull then
@@ -1114,9 +1672,32 @@ local function explode(shot, pos, hitPart, isWater)
 	end
 end
 
+-- Turn a homing shot toward the closest enemy ahead of it.
+local function steer(s)
+	local best, bestD = nil, 60
+	for _, t in foes(s.src.crew, s.p, bestD) do
+		local d = (t.root.Position - s.p).Magnitude
+		if d < bestD then
+			best, bestD = t, d
+		end
+	end
+	if best and bestD > 0.5 then
+		local speed = s.vel.Magnitude
+		local want = s.vel.Unit:Lerp((best.root.Position - s.p).Unit, math.min(1, s.fx.homing * 0.1))
+		if want.Magnitude > 0.05 then
+			s.vel = want.Unit * speed
+			Combat.effect("steer", { id = s.id, pos = s.p, vel = s.vel })
+		end
+	end
+end
+
 local function stepShots(dt)
 	for i = #shots, 1, -1 do
 		local s = shots[i]
+		if s.fx.homing and os.clock() >= s.nextSteer then
+			s.nextSteer = os.clock() + 0.1
+			steer(s)
+		end
 		local move = s.vel * dt
 		local radius = math.clamp((s.fx.size or 1) * 0.6, 0.6, 1.6)
 		local hit = workspace:Spherecast(s.p, radius, move, s.params)
@@ -1137,7 +1718,7 @@ end
 local kinds = {}
 
 function kinds.slash(ctx, ab)
-	Combat.effect("slash", { model = ctx.model, dir = ctx.flat, range = ab.range, angle = ab.angle, color = ctx.color })
+	Combat.effect("slash", { model = ctx.model, dir = ctx.flat, range = ab.range, angle = ab.angle, color = ctx.color, heavy = ab.damage >= 15, element = ab.element or ctx.element })
 	local cosHalf = math.cos(math.rad(ab.angle / 2))
 	for _, t in foes(ctx.src.crew, ctx.root.Position, ab.range) do
 		local d = t.root.Position - ctx.root.Position
@@ -1151,19 +1732,21 @@ end
 function kinds.projectile(ctx, ab)
 	local count, spread = ab.count or 1, ab.spread or 0
 	local look = CFrame.lookAlong(ctx.root.Position + Vector3.new(0, 1, 0), ctx.dir)
+	local tally = if ab.maxHits then {} else nil
 	for i = 1, count do
 		local d = (look * CFrame.Angles(0, (i - (count + 1) / 2) * -spread, 0)).LookVector
 		if ab.gravity then
 			d = (d + Vector3.new(0, 0.18, 0)).Unit
 		end
-		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.crew))
+		Combat.shoot(ctx.src, look.Position + d * 2.5, d * ab.speed, ab, ctx.color, Ships.of(ctx.src.crew), tally)
 	end
 end
 
 function kinds.nova(ctx, ab)
-	Combat.effect("nova", { pos = ctx.root.Position, radius = ab.radius, color = ctx.color })
-	for _, t in foes(ctx.src.crew, ctx.root.Position, ab.radius) do
-		if Combat.hit(ctx.src, t, ab, ctx.root.Position) and ab.leech then
+	local pos = ctx.root.Position + ctx.flat * (ab.ahead or 0)
+	Combat.effect("nova", { pos = pos, radius = ab.radius, color = ctx.color, element = ab.element or ctx.element })
+	for _, t in foes(ctx.src.crew, pos, ab.radius) do
+		if Combat.hit(ctx.src, t, ab, pos) and ab.leech then
 			ctx.hum.Health = math.min(ctx.hum.MaxHealth, ctx.hum.Health + ab.leech)
 		end
 	end
@@ -1204,6 +1787,12 @@ function kinds.blink(ctx, ab)
 end
 
 function kinds.zone(ctx, ab)
+	if ab.follow then -- moves with the caster
+		local z = { src = ctx.src, ab = ab, pos = ctx.root.Position, ends = os.clock() + ab.duration, nextTick = 0, follow = ctx.root }
+		table.insert(zones, z)
+		Combat.effect("zone", { pos = z.pos, radius = ab.radius, duration = ab.duration, color = ctx.color, attach = ctx.root, offset = Vector3.new(0, -2.6, 0) })
+		return
+	end
 	local params = RaycastParams.new()
 	params.FilterDescendantsInstances = { ctx.model, enemies }
 	params.IgnoreWater = false
@@ -1258,18 +1847,92 @@ function kinds.repair(ctx, ab)
 	end
 end
 
+-- The next hit within `duration` misses and sets off `reply`.
+function kinds.guard(ctx, ab)
+	guards[ctx.model] = { ends = os.clock() + ab.duration, ab = ab, ctx = ctx }
+	Combat.effect("buff", { model = ctx.model, duration = ab.duration, color = ctx.color })
+end
+
+-- Stronger regular attacks for a while.
+function kinds.empower(ctx, ab)
+	fighter(ctx.player).empower = { ends = os.clock() + ab.duration, mult = ab.mult, reach = ab.reach }
+	push(speeds, ctx.model, ab.speed or 1, ab.duration)
+	Combat.refreshSpeed(ctx.model)
+	Combat.effect("buff", { model = ctx.model, duration = ab.duration, color = ctx.color })
+end
+
+-- Being knocked out or stunned interrupts a wind-up or the rest of a sequence.
+local function interrupted(ctx)
+	return not ctx.root.Parent or ctx.hum.Health <= 0 or stunned(ctx.model)
+end
+
+function kinds.sequence(ctx, ab)
+	task.spawn(function()
+		for _, step in ab.steps do
+			if step.after then
+				task.wait(step.after)
+			end
+			if interrupted(ctx) then
+				return
+			end
+			kinds[step.kind](ctx, step)
+		end
+	end)
+end
+
+local function perform(ctx, ab)
+	if ab.windup then
+		Combat.effect("buff", { model = ctx.model, duration = ab.windup, color = ctx.color })
+		task.delay(ab.windup, function()
+			if not interrupted(ctx) then
+				kinds[ab.kind](ctx, ab)
+			end
+		end)
+	else
+		kinds[ab.kind](ctx, ab)
+	end
+end
+
+-- Regular attacks: three hits, then the finisher.
+local function swing(ctx, def, f, cds, now)
+	local tuning = Config.Combat
+	if now - f.lastSwing > tuning.COMBO_RESET then
+		f.combo = 0
+	end
+	f.combo += 1
+	f.lastSwing = now
+	local last = f.combo == 4
+	local move = if last then def.finisher else def.basic
+	cds[0] = now + (if last then tuning.FINISHER_GAP else tuning.HIT_GAP)
+	Combat.effect("swing", { model = ctx.model, id = def.id, move = f.combo })
+	if last then
+		f.combo = 0
+	end
+	ctx.player:SetAttribute("Combo", f.combo)
+	local boost = f.empower
+	if boost and now < boost.ends then
+		move = table.clone(move)
+		move.damage *= boost.mult
+		if move.range then
+			move.range *= boost.reach
+		end
+	end
+	perform(ctx, move)
+end
+
+-- slot 0 is the regular attack, 1 and 2 are abilities, 3 is the ultimate
 function Combat.use(player, slot, rawDir)
 	local def = Characters.ById[player:GetAttribute("Character") or ""]
 	local dir = ShipMath.cleanDirection(rawDir)
 	local model = player.Character
 	local hum, root = Util.living(model)
-	if not def or not dir or not hum or (slot ~= 0 and slot ~= 1 and slot ~= 2) then
+	if not def or not dir or not hum or (slot ~= 0 and slot ~= 1 and slot ~= 2 and slot ~= 3) then
 		return
 	end
 	if player:GetAttribute("Station") or model:GetAttribute("Carrying") then
 		return
 	end
-	if (model:GetAttribute("StunnedUntil") or 0) > workspace:GetServerTimeNow() then
+	if stunned(model) then
 		return
 	end
 	local now = os.clock()
@@ -1281,19 +1944,34 @@ function Combat.use(player, slot, rawDir)
 	local flat = Vector3.new(dir.X, 0, dir.Z)
 	flat = if flat.Magnitude > 0.05 then flat.Unit else root.CFrame.LookVector
 	local ctx = {
-		player = player, model = model, hum = hum, root = root, dir = dir, flat = flat, color = def.color,
-		src = { crew = player:GetAttribute("Crew"), player = player, model = model },
+		player = player, model = model, hum = hum, root = root, dir = dir, flat = flat, color = def.color, element = def.element,
+		src = { crew = player:GetAttribute("Crew"), player = player, model = model, slot = slot, color = def.color, element = def.element },
 	}
-	Combat.effect("swing", { model = model, heavy = slot > 0 })
+	local f = fighter(player)
 	if slot == 0 then
-		cds[0] = now + 0.42
-		kinds.slash(ctx, def.basic)
+		swing(ctx, def, f, cds, now)
+		return
+	end
+	local ab
+	if slot == 3 then
+		if (player:GetAttribute("Ult") or 0) < 100 then
+			return
+		end
+		player:SetAttribute("Ult", 0)
+		ab = def.ultimate
 	else
-		local ab = def.abilities[slot]
+		ab = def.abilities[slot]
 		cds[slot] = now + ab.cd
 		player:SetAttribute("Ready" .. slot, workspace:GetServerTimeNow() + ab.cd)
-		kinds[ab.kind](ctx, ab)
 	end
+	f.lastCast = now
+	Combat.effect("swing", { model = model, id = def.id, move = slot + 4 })
+	local p = passiveOf(player, "flutter")
+	if p then
+		push(speeds, model, p.speed, p.duration)
+		Combat.refreshSpeed(model)
+	end
+	perform(ctx, ab)
 end
 
 function Combat.step(dt)
@@ -1305,11 +1983,17 @@ function Combat.step(dt)
 			table.remove(zones, i)
 		elseif now >= z.nextTick then
 			z.nextTick = now + 1
-			if z.ship and z.ship.root.Parent then
+			if z.follow then
+				if not z.follow.Parent then
+					table.remove(zones, i)
+					continue
+				end
+				z.pos = z.follow.Position
+			elseif z.ship and z.ship.root.Parent then
 				z.pos = z.ship.root.CFrame:PointToWorldSpace(z.offset)
 			end
 			for _, t in foes(z.src.crew, z.pos, z.ab.radius) do
-				Combat.hit(z.src, t, { damage = z.ab.damage, slow = z.ab.slow }, z.pos)
+				Combat.hit(z.src, t, { damage = z.ab.damage, slow = z.ab.slow, mark = z.ab.mark, gather = z.ab.gather }, z.pos)
 			end
 			if z.ab.heal then
 				for _, a in allies(z.src.crew, z.pos, z.ab.radius) do
@@ -1329,26 +2013,49 @@ function Combat.tickStatuses()
 			speeds[model] = nil
 		end
 	end
-	for model in armors do
-		if not model.Parent then
-			armors[model] = nil
+	for _, tbl in { armors, marks, guards, stunSafe } do
+		for model in tbl do
+			if not model.Parent then
+				tbl[model] = nil
+			end
+		end
+	end
+	for player, f in fighters do
+		for model in f.debts do
+			if not model.Parent then
+				f.debts[model] = nil
+			end
+		end
+		local grit = passiveOf(player, "grit")
+		local hum = grit and Util.living(player.Character)
+		if hum and hum.Health < hum.MaxHealth * grit.below then
+			push(speeds, player.Character, grit.speed, 0.5)
+			Combat.refreshSpeed(player.Character)
 		end
 	end
 end
 
 function Combat.forget(player)
 	cooldowns[player] = nil
+	fighters[player] = nil
+	for _, name in { "Ready1", "Ready2", "Ult", "Combo" } do
+		player:SetAttribute(name, nil)
+	end
 end
 
 return Combat
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Data</string>
-          <string name="Source"><![CDATA[-- Gold saving. If a save cannot be loaded we never write over it.
+          <string name="Source"><![CDATA[-- Saves Berries and unlocked characters. If a save cannot be loaded we never write over it.
+-- The save keeps its old field name, so gold earned before the rename carries over as Berries.
 local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Characters = require(RS.Shared.Characters)
+local Config = require(RS.Shared.Config)
 local DataStoreService = game:GetService("DataStoreService")
 local Data = {}
 local loaded = {}
@@ -1361,7 +2068,7 @@ function Data.join(player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local gold = Instance.new("IntValue")
-	gold.Name = "Gold"
+	gold.Name = "Berries"
 	gold.Parent = stats
 	stats.Parent = player
 	local ok, saved = pcall(function()
@@ -1369,15 +2076,20 @@ function Data.join(player)
 	end)
 	if ok then
 		loaded[player] = true
-		gold.Value += if type(saved) == "table" then saved.gold or 0 else 0
+		if type(saved) == "table" then
+			gold.Value += saved.gold or 0
+			for id in (if type(saved.owned) == "table" then saved.owned else {}) do
+				Data.grant(player, id)
+			end
+		end
 	else
-		warn("Gold will not be saved this session: " .. tostring(saved))
+		warn("Berries and unlocks will not be saved this session: " .. tostring(saved))
 	end
 end
 
 function Data.gold(player)
 	local stats = player:FindFirstChild("leaderstats")
-	return stats and stats:FindFirstChild("Gold")
+	return stats and stats:FindFirstChild("Berries")
 end
 
 function Data.add(player, amount)
@@ -1387,14 +2099,50 @@ function Data.add(player, amount)
 	end
 end
 
+-- Unlocks live in attributes, so the player's own screens can read them.
+function Data.owns(player, id)
+	local def = Characters.ById[id]
+	return def ~= nil and (Config.Unlocks[def.tier] == 0 or player:GetAttribute("Owns_" .. id) == true)
+end
+
+function Data.grant(player, id)
+	if type(id) == "string" and Characters.ById[id] then
+		player:SetAttribute("Owns_" .. id, true)
+	end
+end
+
+function Data.buy(player, id)
+	local def = type(id) == "string" and Characters.ById[id]
+	local g = Data.gold(player)
+	if not def or not g then
+		return false, "Unknown character"
+	end
+	if Data.owns(player, id) then
+		return false, "You already have " .. def.name
+	end
+	local price = Config.Unlocks[def.tier]
+	if g.Value < price then
+		return false, "You need " .. price - g.Value .. " more Berries"
+	end
+	g.Value -= price
+	Data.grant(player, id)
+	return true
+end
+
 function Data.save(player)
 	local g = Data.gold(player)
 	if loaded[player] and g then
-		local value = g.Value
+		local value, owned = g.Value, {}
+		for _, def in Characters.List do
+			if player:GetAttribute("Owns_" .. def.id) then
+				owned[def.id] = true
+			end
+		end
 		pcall(function()
 			store:UpdateAsync("p" .. player.UserId, function(old)
 				old = if type(old) == "table" then old else {}
 				old.gold = value
+				old.owned = owned
 				return old
 			end)
 		end)
@@ -1424,7 +2172,7 @@ return Data
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Enemies</string>
           <string name="Source"><![CDATA[-- The Drowned: hooded lantern-wraiths that guard the islands.
@@ -1576,7 +2324,7 @@ return Enemies
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">GhostShip</string>
           <string name="Source"><![CDATA[-- "The Unlit": a crewless ship that hunts players on the open sea.
@@ -1653,7 +2401,7 @@ return GhostShip
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="29">
+      <Item class="Script" referent="31">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -1747,7 +2495,7 @@ Treasure.onSold = function(player, value, name)
 			Data.add(p, value)
 		end
 	end
-	Treasure.tell(id, name .. " sold! +" .. value .. " gold for everyone in the crew.")
+	Treasure.tell(id, name .. " sold! +" .. value .. " Berries for everyone in the crew.")
 end
 
 -- spawning ---------------------------------------------------------------------------
@@ -1821,10 +2569,8 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	if spawning[player] then
 		return false, "Already spawning"
 	end
-	for _, p in Players:GetPlayers() do
-		if p ~= player and p:GetAttribute("Character") == id then
-			return false, def.name .. " is already taken"
-		end
+	if not Data.owns(player, id) then
+		return false, "Unlock " .. def.name .. " first"
 	end
 	local _, root = Util.living(player.Character)
 	if root and root.Position.Magnitude > Config.SAFE_RADIUS then
@@ -1835,9 +2581,7 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	player:SetAttribute("Character", id)
 	player:SetAttribute("Faction", def.faction)
 	player:SetAttribute("Crew", def.faction) -- one crew per faction in this mode
-	Combat.forget(player) -- a new character starts with fresh cooldowns
-	player:SetAttribute("Ready1", nil)
-	player:SetAttribute("Ready2", nil)
+	Combat.forget(player) -- a new character starts with fresh cooldowns and an empty ultimate
 	player.Team = Teams:FindFirstChild(Characters.FactionById[def.faction].name)
 	local crew = player:GetAttribute("Crew")
 	if not Ships.of(crew) then
@@ -1845,6 +2589,18 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	end
 	spawnPlayer(player, false)
 	return true
+end
+
+Remotes.Unlock.OnServerInvoke = function(player, id)
+	local _, root = Util.living(player.Character)
+	if root and root.Position.Magnitude > Config.SAFE_RADIUS then
+		return false, "You can only unlock characters at Lanternfall"
+	end
+	local ok, why = Data.buy(player, id)
+	if ok then
+		task.spawn(Data.save, player)
+	end
+	return ok, why
 end
 
 -- requests from clients ----------------------------------------------------------------
@@ -1889,7 +2645,7 @@ Remotes.Buy.OnServerEvent:Connect(function(player, key)
 	if levels[key] >= up.max then
 		Remotes.Notify:FireClient(player, up.name .. " is already maxed out.")
 	elseif gold.Value < cost then
-		Remotes.Notify:FireClient(player, "You need " .. cost - gold.Value .. " more gold.")
+		Remotes.Notify:FireClient(player, "You need " .. cost - gold.Value .. " more Berries.")
 	else
 		gold.Value -= cost
 		levels[key] += 1
@@ -1950,7 +2706,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Ships</string>
           <string name="Source"><![CDATA[-- Ship building, sailing, leaks, cannons and sinking. All of it runs on the server.
@@ -2424,7 +3180,7 @@ return Ships
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">Treasure</string>
           <string name="Source"><![CDATA[-- Voyages, digging, carrying chests and selling them.
@@ -2689,7 +3445,7 @@ return Treasure
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="34">
         <Properties>
           <string name="Name">Util</string>
           <string name="Source"><![CDATA[local Util = {}
@@ -2763,7 +3519,7 @@ return Util
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="33">
+      <Item class="ModuleScript" referent="35">
         <Properties>
           <string name="Name">World</string>
           <string name="Source"><![CDATA[-- Builds the sea, the islands and the outpost when the server starts.
@@ -2951,7 +3707,7 @@ local function outpost(island)
 	light.Color, light.Range, light.Brightness = lamp.Color, 60, 2
 	light.Parent = lamp
 
-	-- the three services, facing the plaza
+	-- the four services, facing the plaza
 	local function service(angle, text, promptName, action, color)
 		local dir = Vector3.new(math.sin(angle), 0, math.cos(angle))
 		local at = base + dir * 36
@@ -2965,6 +3721,7 @@ local function outpost(island)
 	service(0, "Voyage Board", "Board", "Take a voyage", rgb(70, 130, 160))
 	service(math.pi / 2, "Chest Merchant", "Merchant", "Sell chest", rgb(206, 150, 50))
 	service(-math.pi / 2, "Shipwright", "Shipwright", "Upgrade ship", rgb(176, 78, 58))
+	service(math.pi, "Harbour Recruiter", "Recruiter", "See characters", rgb(120, 92, 170))
 
 	-- one pier and one berth per crew
 	for i, f in Characters.Factions do
@@ -3041,19 +3798,19 @@ return World
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="34">
+  <Item class="StarterPlayer" referent="36">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="35">
+    <Item class="StarterPlayerScripts" referent="37">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="36">
+      <Item class="Folder" referent="38">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Effects</string>
             <string name="Source"><![CDATA[-- Draws what the server says happened. Nothing here affects gameplay.
@@ -3061,6 +3818,7 @@ local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local Poses = require(RS.Shared.Poses)
 local UI = require(script.Parent.UI)
 
 local Effects = {}
@@ -3115,10 +3873,100 @@ local function burst(pos, color, count, speed, size)
 	end
 end
 
+-- Elements: what flies off a hit, on top of its basic shape.
+local rgb = Color3.fromRGB
+local function spikes(pos, radius, color, mat) -- shards that stand up out of the deck
+	for i = 1, 8 do
+		local a = i / 8 * 2 * math.pi + math.random() * 0.4
+		local at = CFrame.new(pos + v(math.cos(a), 0, math.sin(a)) * radius * (0.35 + math.random() * 0.5) - v(0, 3, 0))
+		local p = part(Enum.PartType.Block, v(0.9, 0.2, 0.9), at * CFrame.Angles(math.random() * 0.6 - 0.3, a, math.random() * 0.6 - 0.3), color, 0.15)
+		p.Material = mat
+		tween(p, 0.15, { Size = v(0.9, 3 + math.random() * 3, 0.9) }, Enum.EasingStyle.Back)
+		task.delay(0.5, tween, p, 0.4, { Transparency = 1 })
+		Debris:AddItem(p, 0.95)
+	end
+end
+local function bolts(pos, radius, color)
+	for _ = 1, 4 do
+		local at = pos + v(math.random() - 0.5, 0, math.random() - 0.5) * radius * 1.4 + v(0, 12, 0)
+		for _ = 1, 4 do
+			local to = at + v(math.random() * 4 - 2, -3.7, math.random() * 4 - 2)
+			local p = part(Enum.PartType.Block, v(0.3, 0.3, (to - at).Magnitude), CFrame.lookAt((at + to) / 2, to), color)
+			tween(p, 0.25, { Transparency = 1, Size = v(0.05, 0.05, p.Size.Z) })
+			Debris:AddItem(p, 0.25)
+			at = to
+		end
+	end
+end
+local function rise(pos, radius, a, b) -- flames and smoke
+	for i = 1, 10 do
+		local at = pos + v(math.random() - 0.5, -0.2, math.random() - 0.5) * radius * 1.3
+		local p = part(Enum.PartType.Ball, Vector3.one * (0.8 + math.random()), CFrame.new(at), if i % 2 == 0 then a else b, 0.2)
+		tween(p, 0.6, { CFrame = CFrame.new(at + v(0, 4 + math.random() * 4, 0)), Size = Vector3.one * 0.1, Transparency = 1 })
+		Debris:AddItem(p, 0.6)
+	end
+end
+local function lines(pos, radius, color, thick) -- crossed cuts
+	for _ = 1, 4 do
+		local cf = CFrame.new(pos) * CFrame.Angles(math.random() * 1.2 - 0.6, math.random() * 6, 0)
+		local p = part(Enum.PartType.Block, v(thick, thick, 1), cf, color)
+		tween(p, 0.12, { Size = v(thick, thick, radius * 1.7) })
+		task.delay(0.12, tween, p, 0.25, { Transparency = 1, Size = v(0.02, 0.02, radius * 1.9) })
+		Debris:AddItem(p, 0.4)
+	end
+end
+local function spiral(pos, radius, color, inward) -- motes that wind in or out
+	for i = 1, 12 do
+		local a = i / 12 * 2 * math.pi
+		local far, near = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, radius * 0.9), CFrame.new(pos) * CFrame.Angles(0, a + 1.6, 0) * CFrame.new(0, 0, 0.5)
+		local p = part(Enum.PartType.Block, v(0.35, 0.35, 1.6), if inward then far else near, color, 0.1)
+		tween(p, 0.45, { CFrame = if inward then near else far, Transparency = 0.9 })
+		Debris:AddItem(p, 0.45)
+	end
+end
+local DARK = rgb(24, 16, 40)
+local ELEMENTS = {
+	fire = function(pos, r) rise(pos, r, rgb(255, 120, 40), rgb(255, 220, 120)) end,
+	ice = function(pos, r) spikes(pos, r, rgb(190, 236, 255), Enum.Material.Glass) end,
+	lightning = function(pos, r) bolts(pos, r, rgb(180, 220, 255)) end,
+	storm = function(pos, r) bolts(pos, r * 0.7, rgb(170, 160, 255)) rise(pos, r, rgb(70, 72, 110), rgb(110, 116, 170)) end,
+	shadow = function(pos, r) rise(pos, r, DARK, rgb(120, 100, 220)) end,
+	wind = function(pos, r, c) spiral(pos, r, rgb(255, 246, 226)) spiral(pos + v(0, 1, 0), r * 0.6, c) end,
+	coffin = function(pos, r) -- four dark walls close in
+		for i = 0, 3 do
+			local turn = CFrame.new(pos + v(0, 3, 0)) * CFrame.Angles(0, i * math.pi / 2, 0)
+			local p = part(Enum.PartType.Block, v(r * 1.3, 12, 0.5), turn * CFrame.new(0, 0, r * 1.4), DARK, 0.6)
+			tween(p, 0.3, { CFrame = turn * CFrame.new(0, 0, r * 0.65), Transparency = 0.05 })
+			task.delay(0.35, tween, p, 0.3, { Transparency = 1 })
+			Debris:AddItem(p, 0.7)
+		end
+	end,
+	void = function(pos, r, c) spiral(pos, r, DARK, true) spiral(pos + v(0, 1, 0), r, c, true) end,
+	moon = function(pos, r) spikes(pos, r, rgb(232, 228, 214), Enum.Material.Slate) end,
+	space = function(pos, r) spiral(pos, r, rgb(110, 150, 255), true) spiral(pos + v(0, 1, 0), r, rgb(255, 90, 110)) end,
+	cut = function(pos, r, c) lines(pos, r, rgb(255, 255, 255), 0.12) lines(pos, r, c, 0.25) end,
+	blade = function(pos, r, c) lines(pos, r, c, 0.2) end,
+	light = function(pos, r, c) lines(pos, r * 0.8, rgb(235, 246, 255), 0.15) burst(pos, c, 6, r, 0.4) end,
+	mirage = function(pos, r, c) rise(pos, r, c, rgb(255, 250, 230)) lines(pos, r, c, 0.1) end,
+	impact = function(pos, r, c) ring(pos, r * 0.7, rgb(255, 255, 255), 0.25) ring(pos + v(0, 1, 0), r, c, 0.4) end,
+	spring = function(pos, r, c) for i = 0, 2 do ring(pos + v(0, i, 0), r * (1 - i * 0.25), c, 0.3 + i * 0.08) end end,
+	will = function(pos, r, c) ring(pos, r * 1.2, DARK, 0.5) ring(pos + v(0, 1, 0), r, c, 0.7) bolts(pos, r, rgb(190, 40, 50)) end,
+}
+local function element(name, pos, radius, color)
+	if ELEMENTS[name] then
+		ELEMENTS[name](pos, radius, color)
+	end
+end
+
+-- shots fly pointing forward, so -Z is the way they travel
+local SHOTS = {
+	arrow = v(0.4, 0.4, 5), crescent = v(3, 0.25, 0.9), fist = v(1.1, 1.1, 1.5), hound = v(0.9, 1, 2.2), double = v(1.1, 2.4, 0.5),
+}
 local play = {}
 
 function play.projectile(d)
-	local p = part(Enum.PartType.Ball, Vector3.one * d.size * 1.3, CFrame.new(d.pos), d.color)
+	local shape = SHOTS[d.look]
+	local p = part(if shape then Enum.PartType.Block else Enum.PartType.Ball, (shape or Vector3.one * 1.3) * d.size, CFrame.new(d.pos), d.color)
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Position, a1.Position = v(0, d.size * 0.5, 0), v(0, -d.size * 0.5, 0)
 	a0.Parent, a1.Parent = p, p
@@ -3149,6 +3997,7 @@ function play.impact(d)
 	end
 	ring(d.pos + v(0, 0.3, 0), d.radius, d.color, 0.4)
 	burst(d.pos, d.color, 8, d.radius * 1.2, 0.8)
+	element(d.element, d.pos, d.radius, d.color)
 end
 
 function play.muzzle(d)
@@ -3166,12 +4015,15 @@ function play.slash(d)
 		local a = math.rad((i - (n + 1) / 2) / n * d.angle)
 		local cf = CFrame.lookAlong(root.Position, d.dir) * CFrame.Angles(0, -a, 0)
 		task.delay(i * 0.012, function()
-			local p = part(Enum.PartType.Block, v(d.range * math.rad(d.angle) / n * 1.1, 0.15, d.range * 0.35), cf * CFrame.new(0, 0.3, -d.range * 0.7), d.color, 0.15)
+			local p = part(Enum.PartType.Block, v(d.range * math.rad(d.angle) / n * 1.1, if d.heavy then 0.5 else 0.15, d.range * 0.35), cf * CFrame.new(0, 0.3, -d.range * 0.7), d.color, 0.15)
 			tween(p, 0.22, { Transparency = 1, Size = v(p.Size.X, 0.05, 0.2), CFrame = cf * CFrame.new(0, 0.3, -d.range) })
 			Debris:AddItem(p, 0.25)
 		end)
 	end
-	sound(root.Position, "rbxasset://sounds/swordslash.wav", 0.4, 0.9 + math.random() * 0.25)
+	if d.heavy then
+		element(d.element, root.Position + d.dir * d.range * 0.6, d.range * 0.4, d.color)
+	end
+	sound(root.Position, "rbxasset://sounds/swordslash.wav", if d.heavy then 0.6 else 0.4, (if d.heavy then 0.65 else 0.9) + math.random() * 0.25)
 end
 
 function play.nova(d)
@@ -3180,6 +4032,7 @@ function play.nova(d)
 	tween(b, 0.4, { Size = Vector3.one * d.radius * 1.6, Transparency = 1 })
 	Debris:AddItem(b, 0.4)
 	burst(d.pos, d.color, 10, d.radius, 0.7)
+	element(d.element, d.pos, d.radius, d.color)
 end
 
 function play.zone(d)
@@ -3227,31 +4080,72 @@ function play.number(d)
 	Debris:AddItem(p, 0.8)
 end
 
--- Weapon swing by turning the shoulder joint, so no uploaded animation is needed.
-local swinging = {}
+function play.steer(d) -- a homing shot changed course
+	local s = shots[d.id]
+	if s then
+		s.pos, s.vel = d.pos, d.vel
+	end
+end
+
+-- Body motion: turns the joints through the frames in shared/Poses.luau, then back to rest.
+local JOINTS = { -- R15 name, R6 name, side on R6 (its limb joints turn about a different axis)
+	RS = { "RightShoulder", "Right Shoulder", 1 }, LS = { "LeftShoulder", "Left Shoulder", -1 },
+	RH = { "RightHip", "Right Hip", 1 }, LH = { "LeftHip", "Left Hip", -1 }, W = { "Waist" },
+}
+local bodies = setmetatable({}, { __mode = "k" }) -- [model] = { joints, turn }
+
+local function bodyOf(model)
+	if bodies[model] then
+		return bodies[model]
+	end
+	local body = { joints = {}, turn = 0 }
+	for key, info in JOINTS do
+		local j = model:FindFirstChild(info[1], true)
+		local r6 = false
+		if not j and info[2] then
+			j, r6 = model:FindFirstChild(info[2], true), true
+		end
+		if j and j:IsA("Motor6D") then
+			body.joints[key] = { joint = j, rest = j.C0, side = r6 and info[3] or nil }
+		end
+	end
+	if next(body.joints) then
+		bodies[model] = body
+	end
+	return body
+end
+
+local function posed(key, j, angle)
+	if not angle then
+		return j.rest
+	end
+	local a = if type(angle) == "table" then angle elseif key == "W" then { 0, angle, 0 } else { angle, 0, 0 }
+	if j.side then
+		return j.rest * CFrame.Angles(0, 0, math.rad(a[1]) * j.side)
+	end
+	return j.rest * CFrame.Angles(0, math.rad(a[2]), 0) * CFrame.Angles(math.rad(a[1]), 0, 0) * CFrame.Angles(0, 0, math.rad(a[3]))
+end
+
 function play.swing(d)
-	local model = d.model
-	if not model or swinging[model] then
+	local frames = d.model and d.model.Parent and Poses[d.id] and Poses[d.id][d.move]
+	if not frames then
 		return
 	end
-	local joint = model:FindFirstChild("RightShoulder", true) or model:FindFirstChild("Right Shoulder", true)
-	if not joint or not joint:IsA("Motor6D") then
-		return
+	local body = bodyOf(d.model)
+	body.turn += 1 -- a newer move takes over from an older one
+	local mine = body.turn
+	for i, frame in frames do
+		for key, j in body.joints do
+			tween(j.joint, frame[1], { C0 = posed(key, j, frame[key]) }, if i == 1 then Enum.EasingStyle.Quad else Enum.EasingStyle.Back)
+		end
+		task.wait(frame[1])
+		if body.turn ~= mine or not d.model.Parent then
+			return
+		end
 	end
-	swinging[model] = true
-	local base = joint.C0
-	local r6 = joint.Name == "Right Shoulder"
-	local function pose(deg)
-		return base * (if r6 then CFrame.Angles(0, 0, math.rad(deg)) else CFrame.Angles(math.rad(deg), 0, 0))
+	for _, j in body.joints do
+		tween(j.joint, 0.14, { C0 = j.rest })
 	end
-	tween(joint, 0.08, { C0 = pose(if d.heavy then 160 else 120) })
-	task.wait(0.08)
-	tween(joint, 0.1, { C0 = pose(25) }, Enum.EasingStyle.Back)
-	task.wait(0.16)
-	tween(joint, 0.12, { C0 = base })
-	task.wait(0.12)
-	joint.C0 = base
-	swinging[model] = nil
 end
 
 RS.Remotes.Effect.OnClientEvent:Connect(function(kind, data)
@@ -3264,7 +4158,7 @@ RunService.Heartbeat:Connect(function(dt)
 	for id, s in shots do
 		s.pos += s.vel * dt
 		s.vel -= v(0, s.g * dt, 0)
-		s.part.CFrame = CFrame.new(s.pos)
+		s.part.CFrame = if s.vel.Magnitude > 0.1 then CFrame.lookAlong(s.pos, s.vel) else CFrame.new(s.pos)
 		if os.clock() > s.dies + 0.3 then
 			s.part:Destroy()
 			shots[id] = nil
@@ -3292,7 +4186,7 @@ return Effects
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">Hud</string>
             <string name="Source"><![CDATA[-- In-game screen: health, abilities, ship status, voyage, map, shop, messages.
@@ -3320,15 +4214,15 @@ local function bar(parent, props, color)
 end
 
 -- bottom centre: health and abilities
-local dock = UI.frame({ Size = O(400, 104), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
+local dock = UI.frame({ Size = O(536, 104), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
 local hpBack, hpFill = bar(dock, { Size = UDim2.new(1, 0, 0, 24), Position = O(0, 80) }, UI.coral)
 local hpText = UI.text("", 16, { Size = U(1, 1), Font = UI.title, ZIndex = 3 }, hpBack)
 local slots = {}
-for i = 0, 2 do
+for i = 0, 3 do
 	local b = UI.new("TextButton", { Text = "", Size = O(128, 70), Position = O(i * 136, 0), BackgroundColor3 = UI.panel, ClipsDescendants = true }, dock)
 	local stroke = UI.round(b, 12, UI.line)
 	local shade = UI.frame({ Size = U(1, 0), Position = U(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.ink, BackgroundTransparency = 0.3, ZIndex = 2 }, b)
-	UI.text(({ [0] = "CLICK", "Q", "R" })[i], 13, { Size = O(60, 18), Position = O(8, 5), TextColor3 = UI.dim, TextXAlignment = LEFT, ZIndex = 3 }, b)
+	UI.text(({ [0] = "CLICK", "Q", "R", "F" })[i], 13, { Size = O(60, 18), Position = O(8, 5), TextColor3 = UI.dim, TextXAlignment = LEFT, ZIndex = 3 }, b)
 	local label = UI.text("Attack", 17, { Size = UDim2.new(1, -12, 0, 38), Position = O(6, 26), Font = UI.title, ZIndex = 3 }, b)
 	slots[i] = { stroke = stroke, shade = shade, label = label }
 	b.Activated:Connect(function()
@@ -3336,10 +4230,10 @@ for i = 0, 2 do
 	end)
 end
 
--- top left: gold and crew
+-- top left: Berries and crew
 local purse = UI.frame({ Size = O(220, 58), Position = O(12, 12), BackgroundTransparency = 0.15 }, gui)
 UI.round(purse, 12)
-local goldText = UI.text("0 gold", 24, { Size = UDim2.new(1, -20, 0, 28), Position = O(12, 4), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = LEFT }, purse)
+local goldText = UI.text("0 Berries", 24, { Size = UDim2.new(1, -20, 0, 28), Position = O(12, 4), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = LEFT }, purse)
 local crewText = UI.text("", 14, { Size = UDim2.new(1, -20, 0, 18), Position = O(12, 34), TextColor3 = UI.dim, TextXAlignment = LEFT }, purse)
 
 -- left: ship panel
@@ -3491,8 +4385,15 @@ function Hud.update()
 		s.label.Text = if left > 0 then ab.name .. "  " .. math.ceil(left) else ab.name
 		s.stroke.Color = if left > 0 then UI.line else def.color
 	end
+	local combo = player:GetAttribute("Combo") or 0
+	slots[0].label.Text = if combo == 3 then def.finisher.name else def.basic.name .. " " .. combo + 1
+	slots[0].stroke.Color = if combo == 3 then UI.gold else def.color
+	local ult = player:GetAttribute("Ult") or 0
+	slots[3].shade.Size = U(1, 1 - ult / 100)
+	slots[3].label.Text = if ult >= 100 then def.ultimate.name else def.ultimate.name .. "  " .. math.floor(ult) .. "%"
+	slots[3].stroke.Color = if ult >= 100 then UI.gold else UI.line
 	local stats = player:FindFirstChild("leaderstats")
-	goldText.Text = (if stats and stats:FindFirstChild("Gold") then stats.Gold.Value else 0) .. " gold"
+	goldText.Text = (if stats and stats:FindFirstChild("Berries") then stats.Berries.Value else 0) .. " Berries"
 	crewText.Text = def.name .. ", " .. Characters.FactionById[def.faction].name
 	dropButton.Visible = char:GetAttribute("Carrying") == true
 
@@ -3553,7 +4454,7 @@ function Hud.update()
 		for key, b in buyButtons do
 			local up = Config.Upgrades[key]
 			local level = voyage and voyage:GetAttribute(key) or 0
-			b.Text = if level >= up.max then "Maxed" else "Lv " .. level + 1 .. ": " .. up.cost * (level + 1) .. "g"
+			b.Text = if level >= up.max then "Maxed" else "Lv " .. level + 1 .. ": " .. up.cost * (level + 1) .. " B"
 		end
 	end
 
@@ -3566,7 +4467,7 @@ return Hud
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="39">
+        <Item class="LocalScript" referent="41">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[local RS = game:GetService("ReplicatedStorage")
@@ -3634,6 +4535,9 @@ local function act(slot)
 		end
 	elseif not st then
 		local dir = aimDirection(root.Position)
+		if slot == 3 and (player:GetAttribute("Ult") or 0) < 100 then
+			return
+		end
 		if slot == 0 or (player:GetAttribute("Ready" .. slot) or 0) <= workspace:GetServerTimeNow() then
 			local hum = root.Parent and root.Parent:FindFirstChildOfClass("Humanoid")
 			if hum and hum.FloorMaterial ~= Enum.Material.Air then -- turn to face the attack
@@ -3660,6 +4564,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		act(1)
 	elseif k == Enum.KeyCode.R or k == Enum.KeyCode.ButtonR1 then
 		act(2)
+	elseif k == Enum.KeyCode.F or k == Enum.KeyCode.ButtonL2 then
+		act(3)
 	elseif k == Enum.KeyCode.G or k == Enum.KeyCode.ButtonB then
 		if player:GetAttribute("Station") then
 			Remotes.LeaveStation:FireServer()
@@ -3680,6 +4586,8 @@ end)
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	if prompt.Name == "Shipwright" then
 		Hud.openShop()
+	elseif prompt.Name == "Recruiter" then
+		Menu.show()
 	end
 end)
 
@@ -3759,7 +4667,7 @@ Menu.show()
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Menu</string>
             <string name="Source"><![CDATA[-- Character select: four crews across the left, the chosen sailor on the right.
@@ -3767,6 +4675,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Characters = require(RS.Shared.Characters)
+local Config = require(RS.Shared.Config)
 local Costume = require(RS.Shared.Costume)
 local UI = require(script.Parent.UI)
 
@@ -3799,12 +4708,12 @@ UI.text("Pick a crew. Find the X. Get the chest home before someone else does.",
 local detail = UI.frame({ Size = U(0.3, 0.88), Position = U(0.675, 0.06) }, gui)
 UI.round(detail, 16, UI.line)
 local bigView: any, bigModel: any = nil, nil
-local nameText = UI.text("", 34, { Size = U(0.9, 0.07), Position = U(0.05, 0.42), Font = UI.title }, detail)
-local titleText = UI.text("", 18, { Size = U(0.9, 0.04), Position = U(0.05, 0.49), TextColor3 = UI.gold }, detail)
-local statText = UI.text("", 16, { Size = U(0.9, 0.035), Position = U(0.05, 0.535), TextColor3 = UI.dim }, detail)
+local nameText = UI.text("", 34, { Size = U(0.9, 0.055), Position = U(0.05, 0.275), Font = UI.title }, detail)
+local titleText = UI.text("", 18, { Size = U(0.9, 0.04), Position = U(0.05, 0.328), TextColor3 = UI.gold }, detail)
+local statText = UI.text("", 16, { Size = U(0.9, 0.03), Position = U(0.05, 0.368), TextColor3 = UI.dim }, detail)
 local abilityText = {}
-for i = 1, 2 do
-	local box = UI.frame({ Size = U(0.9, 0.13), Position = U(0.05, 0.585 + (i - 1) * 0.14), BackgroundColor3 = UI.ink }, detail)
+for i = 1, 5 do
+	local box = UI.frame({ Size = U(0.9, 0.087), Position = U(0.05, 0.405 + (i - 1) * 0.093), BackgroundColor3 = UI.ink }, detail)
 	UI.round(box, 10)
 	abilityText[i] = {
 		UI.text("", 19, { Size = U(0.92, 0.36), Position = U(0.04, 0.08), Font = UI.title, TextXAlignment = Enum.TextXAlignment.Left }, box),
@@ -3812,33 +4721,53 @@ for i = 1, 2 do
 	}
 end
 local go = UI.button("Set sail", 26, { Size = U(0.9, 0.085), Position = U(0.05, 0.875) }, detail)
+local purse = UI.text("", 22, { Size = U(0.25, 0.05), Position = U(0.42, 0.05), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = Enum.TextXAlignment.Right }, gui)
 local errorText = UI.text("", 15, { Size = U(0.9, 0.03), Position = U(0.05, 0.962), TextColor3 = UI.gold }, detail)
+
+-- What this character still costs us; 0 when it is ours.
+local function price(def)
+	return if player:GetAttribute("Owns_" .. def.id) then 0 else Config.Unlocks[def.tier]
+end
+
+local function berries()
+	local stats = player:FindFirstChild("leaderstats")
+	local b = stats and stats:FindFirstChild("Berries")
+	return if b then b.Value else 0
+end
+
+local function goText()
+	local cost = price(Characters.ById[selected])
+	return if cost > 0 then "Unlock for " .. cost .. " Berries" else "Set sail"
+end
 
 local function refresh()
 	local def = Characters.ById[selected]
 	nameText.Text = def.name
 	titleText.Text = def.title .. "  /  " .. Characters.FactionById[def.faction].name
 	statText.Text = def.health .. " health   " .. def.speed .. " speed   " .. def.basic.damage .. " attack"
-	for i, key in { "Q", "R" } do
-		local ab = def.abilities[i]
-		abilityText[i][1].Text = key .. "  " .. ab.name .. "  (" .. ab.cd .. "s)"
+	go.Text = goText()
+	purse.Text = berries() .. " Berries"
+	local q, r = def.abilities[1], def.abilities[2]
+	for i, row in {
+		{ "Passive  " .. def.passive.name, def.passive.desc },
+		{ "Click  " .. def.basic.name, "Three hits, then the finisher: " .. def.finisher.name .. "." },
+		{ "Q  " .. q.name .. "  (" .. q.cd .. "s)", q.desc },
+		{ "R  " .. r.name .. "  (" .. r.cd .. "s)", r.desc },
+		{ "F  " .. def.ultimate.name .. "  (ultimate)", def.ultimate.desc },
+	} do
+		abilityText[i][1].Text, abilityText[i][2].Text = row[1], row[2]
 		abilityText[i][1].TextColor3 = def.color
-		abilityText[i][2].Text = ab.desc
 	end
 	if bigView then
 		bigView:Destroy()
 	end
-	bigView, bigModel = viewport(selected, { Size = U(1, 0.42), BackgroundTransparency = 1 }, detail, 15)
-	local taken = {}
-	for _, p in Players:GetPlayers() do
-		if p ~= player then
-			taken[p:GetAttribute("Character") or ""] = p.DisplayName
-		end
-	end
+	bigView, bigModel = viewport(selected, { Size = U(1, 0.27), BackgroundTransparency = 1 }, detail, 15)
 	for id, c in cards do
 		c.stroke.Color = if id == selected then UI.gold else UI.line
-		c.label.Text = if taken[id] then "Taken" else Characters.ById[id].name
-		c.view.ImageTransparency = if taken[id] then 0.65 else 0
+		local cost = price(Characters.ById[id])
+		c.label.Text = if cost > 0 then cost .. " Berries" else Characters.ById[id].name
+		c.label.TextColor3 = if cost > 0 then UI.gold else UI.paper
+		c.view.ImageTransparency = if cost > 0 then 0.5 else 0
 	end
 end
 
@@ -3873,12 +4802,26 @@ function Menu.show()
 	refresh()
 end
 
+player.AttributeChanged:Connect(function(name)
+	if Menu.open and name:sub(1, 5) == "Owns_" then -- a save loaded, or we just bought someone
+		refresh()
+	end
+end)
+
 go.Activated:Connect(function()
+	if price(Characters.ById[selected]) > 0 then
+		local ok, bought, why = pcall(function()
+			return RS.Remotes.Unlock:InvokeServer(selected)
+		end)
+		errorText.Text = if not ok then "Could not reach the server" elseif bought then "Unlocked!" else why or ""
+		refresh()
+		return
+	end
 	go.Text = "Boarding..."
 	local ok, success, why = pcall(function()
 		return RS.Remotes.ChooseCharacter:InvokeServer(selected)
 	end)
-	go.Text = "Set sail"
+	go.Text = goText()
 	if ok and success then
 		Menu.open = false
 		gui.Enabled = false
@@ -3905,7 +4848,7 @@ return Menu
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">UI</string>
             <string name="Source"><![CDATA[-- Small helpers so the screens read as layout, not boilerplate.
@@ -3980,7 +4923,7 @@ return UI
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="42">
+  <Item class="Workspace" referent="44">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-300</float>
@@ -3988,7 +4931,7 @@ return UI
       <bool name="NeedsPivotMigration">false</bool>
       <bool name="StreamingEnabled">false</bool>
     </Properties>
-    <Item class="Terrain" referent="43">
+    <Item class="Terrain" referent="45">
       <Properties>
         <string name="Name">Terrain</string>
         <Color3 name="WaterColor">

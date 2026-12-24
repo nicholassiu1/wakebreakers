@@ -3,6 +3,7 @@ local RS = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Debris = game:GetService("Debris")
+local Poses = require(RS.Shared.Poses)
 local UI = require(script.Parent.UI)
 
 local Effects = {}
@@ -57,10 +58,100 @@ local function burst(pos, color, count, speed, size)
 	end
 end
 
+-- Elements: what flies off a hit, on top of its basic shape.
+local rgb = Color3.fromRGB
+local function spikes(pos, radius, color, mat) -- shards that stand up out of the deck
+	for i = 1, 8 do
+		local a = i / 8 * 2 * math.pi + math.random() * 0.4
+		local at = CFrame.new(pos + v(math.cos(a), 0, math.sin(a)) * radius * (0.35 + math.random() * 0.5) - v(0, 3, 0))
+		local p = part(Enum.PartType.Block, v(0.9, 0.2, 0.9), at * CFrame.Angles(math.random() * 0.6 - 0.3, a, math.random() * 0.6 - 0.3), color, 0.15)
+		p.Material = mat
+		tween(p, 0.15, { Size = v(0.9, 3 + math.random() * 3, 0.9) }, Enum.EasingStyle.Back)
+		task.delay(0.5, tween, p, 0.4, { Transparency = 1 })
+		Debris:AddItem(p, 0.95)
+	end
+end
+local function bolts(pos, radius, color)
+	for _ = 1, 4 do
+		local at = pos + v(math.random() - 0.5, 0, math.random() - 0.5) * radius * 1.4 + v(0, 12, 0)
+		for _ = 1, 4 do
+			local to = at + v(math.random() * 4 - 2, -3.7, math.random() * 4 - 2)
+			local p = part(Enum.PartType.Block, v(0.3, 0.3, (to - at).Magnitude), CFrame.lookAt((at + to) / 2, to), color)
+			tween(p, 0.25, { Transparency = 1, Size = v(0.05, 0.05, p.Size.Z) })
+			Debris:AddItem(p, 0.25)
+			at = to
+		end
+	end
+end
+local function rise(pos, radius, a, b) -- flames and smoke
+	for i = 1, 10 do
+		local at = pos + v(math.random() - 0.5, -0.2, math.random() - 0.5) * radius * 1.3
+		local p = part(Enum.PartType.Ball, Vector3.one * (0.8 + math.random()), CFrame.new(at), if i % 2 == 0 then a else b, 0.2)
+		tween(p, 0.6, { CFrame = CFrame.new(at + v(0, 4 + math.random() * 4, 0)), Size = Vector3.one * 0.1, Transparency = 1 })
+		Debris:AddItem(p, 0.6)
+	end
+end
+local function lines(pos, radius, color, thick) -- crossed cuts
+	for _ = 1, 4 do
+		local cf = CFrame.new(pos) * CFrame.Angles(math.random() * 1.2 - 0.6, math.random() * 6, 0)
+		local p = part(Enum.PartType.Block, v(thick, thick, 1), cf, color)
+		tween(p, 0.12, { Size = v(thick, thick, radius * 1.7) })
+		task.delay(0.12, tween, p, 0.25, { Transparency = 1, Size = v(0.02, 0.02, radius * 1.9) })
+		Debris:AddItem(p, 0.4)
+	end
+end
+local function spiral(pos, radius, color, inward) -- motes that wind in or out
+	for i = 1, 12 do
+		local a = i / 12 * 2 * math.pi
+		local far, near = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, radius * 0.9), CFrame.new(pos) * CFrame.Angles(0, a + 1.6, 0) * CFrame.new(0, 0, 0.5)
+		local p = part(Enum.PartType.Block, v(0.35, 0.35, 1.6), if inward then far else near, color, 0.1)
+		tween(p, 0.45, { CFrame = if inward then near else far, Transparency = 0.9 })
+		Debris:AddItem(p, 0.45)
+	end
+end
+local DARK = rgb(24, 16, 40)
+local ELEMENTS = {
+	fire = function(pos, r) rise(pos, r, rgb(255, 120, 40), rgb(255, 220, 120)) end,
+	ice = function(pos, r) spikes(pos, r, rgb(190, 236, 255), Enum.Material.Glass) end,
+	lightning = function(pos, r) bolts(pos, r, rgb(180, 220, 255)) end,
+	storm = function(pos, r) bolts(pos, r * 0.7, rgb(170, 160, 255)) rise(pos, r, rgb(70, 72, 110), rgb(110, 116, 170)) end,
+	shadow = function(pos, r) rise(pos, r, DARK, rgb(120, 100, 220)) end,
+	wind = function(pos, r, c) spiral(pos, r, rgb(255, 246, 226)) spiral(pos + v(0, 1, 0), r * 0.6, c) end,
+	coffin = function(pos, r) -- four dark walls close in
+		for i = 0, 3 do
+			local turn = CFrame.new(pos + v(0, 3, 0)) * CFrame.Angles(0, i * math.pi / 2, 0)
+			local p = part(Enum.PartType.Block, v(r * 1.3, 12, 0.5), turn * CFrame.new(0, 0, r * 1.4), DARK, 0.6)
+			tween(p, 0.3, { CFrame = turn * CFrame.new(0, 0, r * 0.65), Transparency = 0.05 })
+			task.delay(0.35, tween, p, 0.3, { Transparency = 1 })
+			Debris:AddItem(p, 0.7)
+		end
+	end,
+	void = function(pos, r, c) spiral(pos, r, DARK, true) spiral(pos + v(0, 1, 0), r, c, true) end,
+	moon = function(pos, r) spikes(pos, r, rgb(232, 228, 214), Enum.Material.Slate) end,
+	space = function(pos, r) spiral(pos, r, rgb(110, 150, 255), true) spiral(pos + v(0, 1, 0), r, rgb(255, 90, 110)) end,
+	cut = function(pos, r, c) lines(pos, r, rgb(255, 255, 255), 0.12) lines(pos, r, c, 0.25) end,
+	blade = function(pos, r, c) lines(pos, r, c, 0.2) end,
+	light = function(pos, r, c) lines(pos, r * 0.8, rgb(235, 246, 255), 0.15) burst(pos, c, 6, r, 0.4) end,
+	mirage = function(pos, r, c) rise(pos, r, c, rgb(255, 250, 230)) lines(pos, r, c, 0.1) end,
+	impact = function(pos, r, c) ring(pos, r * 0.7, rgb(255, 255, 255), 0.25) ring(pos + v(0, 1, 0), r, c, 0.4) end,
+	spring = function(pos, r, c) for i = 0, 2 do ring(pos + v(0, i, 0), r * (1 - i * 0.25), c, 0.3 + i * 0.08) end end,
+	will = function(pos, r, c) ring(pos, r * 1.2, DARK, 0.5) ring(pos + v(0, 1, 0), r, c, 0.7) bolts(pos, r, rgb(190, 40, 50)) end,
+}
+local function element(name, pos, radius, color)
+	if ELEMENTS[name] then
+		ELEMENTS[name](pos, radius, color)
+	end
+end
+
+-- shots fly pointing forward, so -Z is the way they travel
+local SHOTS = {
+	arrow = v(0.4, 0.4, 5), crescent = v(3, 0.25, 0.9), fist = v(1.1, 1.1, 1.5), hound = v(0.9, 1, 2.2), double = v(1.1, 2.4, 0.5),
+}
 local play = {}
 
 function play.projectile(d)
-	local p = part(Enum.PartType.Ball, Vector3.one * d.size * 1.3, CFrame.new(d.pos), d.color)
+	local shape = SHOTS[d.look]
+	local p = part(if shape then Enum.PartType.Block else Enum.PartType.Ball, (shape or Vector3.one * 1.3) * d.size, CFrame.new(d.pos), d.color)
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
 	a0.Position, a1.Position = v(0, d.size * 0.5, 0), v(0, -d.size * 0.5, 0)
 	a0.Parent, a1.Parent = p, p
@@ -91,6 +182,7 @@ function play.impact(d)
 	end
 	ring(d.pos + v(0, 0.3, 0), d.radius, d.color, 0.4)
 	burst(d.pos, d.color, 8, d.radius * 1.2, 0.8)
+	element(d.element, d.pos, d.radius, d.color)
 end
 
 function play.muzzle(d)
@@ -108,12 +200,15 @@ function play.slash(d)
 		local a = math.rad((i - (n + 1) / 2) / n * d.angle)
 		local cf = CFrame.lookAlong(root.Position, d.dir) * CFrame.Angles(0, -a, 0)
 		task.delay(i * 0.012, function()
-			local p = part(Enum.PartType.Block, v(d.range * math.rad(d.angle) / n * 1.1, 0.15, d.range * 0.35), cf * CFrame.new(0, 0.3, -d.range * 0.7), d.color, 0.15)
+			local p = part(Enum.PartType.Block, v(d.range * math.rad(d.angle) / n * 1.1, if d.heavy then 0.5 else 0.15, d.range * 0.35), cf * CFrame.new(0, 0.3, -d.range * 0.7), d.color, 0.15)
 			tween(p, 0.22, { Transparency = 1, Size = v(p.Size.X, 0.05, 0.2), CFrame = cf * CFrame.new(0, 0.3, -d.range) })
 			Debris:AddItem(p, 0.25)
 		end)
 	end
-	sound(root.Position, "rbxasset://sounds/swordslash.wav", 0.4, 0.9 + math.random() * 0.25)
+	if d.heavy then
+		element(d.element, root.Position + d.dir * d.range * 0.6, d.range * 0.4, d.color)
+	end
+	sound(root.Position, "rbxasset://sounds/swordslash.wav", if d.heavy then 0.6 else 0.4, (if d.heavy then 0.65 else 0.9) + math.random() * 0.25)
 end
 
 function play.nova(d)
@@ -122,6 +217,7 @@ function play.nova(d)
 	tween(b, 0.4, { Size = Vector3.one * d.radius * 1.6, Transparency = 1 })
 	Debris:AddItem(b, 0.4)
 	burst(d.pos, d.color, 10, d.radius, 0.7)
+	element(d.element, d.pos, d.radius, d.color)
 end
 
 function play.zone(d)
@@ -169,31 +265,72 @@ function play.number(d)
 	Debris:AddItem(p, 0.8)
 end
 
--- Weapon swing by turning the shoulder joint, so no uploaded animation is needed.
-local swinging = {}
+function play.steer(d) -- a homing shot changed course
+	local s = shots[d.id]
+	if s then
+		s.pos, s.vel = d.pos, d.vel
+	end
+end
+
+-- Body motion: turns the joints through the frames in shared/Poses.luau, then back to rest.
+local JOINTS = { -- R15 name, R6 name, side on R6 (its limb joints turn about a different axis)
+	RS = { "RightShoulder", "Right Shoulder", 1 }, LS = { "LeftShoulder", "Left Shoulder", -1 },
+	RH = { "RightHip", "Right Hip", 1 }, LH = { "LeftHip", "Left Hip", -1 }, W = { "Waist" },
+}
+local bodies = setmetatable({}, { __mode = "k" }) -- [model] = { joints, turn }
+
+local function bodyOf(model)
+	if bodies[model] then
+		return bodies[model]
+	end
+	local body = { joints = {}, turn = 0 }
+	for key, info in JOINTS do
+		local j = model:FindFirstChild(info[1], true)
+		local r6 = false
+		if not j and info[2] then
+			j, r6 = model:FindFirstChild(info[2], true), true
+		end
+		if j and j:IsA("Motor6D") then
+			body.joints[key] = { joint = j, rest = j.C0, side = r6 and info[3] or nil }
+		end
+	end
+	if next(body.joints) then
+		bodies[model] = body
+	end
+	return body
+end
+
+local function posed(key, j, angle)
+	if not angle then
+		return j.rest
+	end
+	local a = if type(angle) == "table" then angle elseif key == "W" then { 0, angle, 0 } else { angle, 0, 0 }
+	if j.side then
+		return j.rest * CFrame.Angles(0, 0, math.rad(a[1]) * j.side)
+	end
+	return j.rest * CFrame.Angles(0, math.rad(a[2]), 0) * CFrame.Angles(math.rad(a[1]), 0, 0) * CFrame.Angles(0, 0, math.rad(a[3]))
+end
+
 function play.swing(d)
-	local model = d.model
-	if not model or swinging[model] then
+	local frames = d.model and d.model.Parent and Poses[d.id] and Poses[d.id][d.move]
+	if not frames then
 		return
 	end
-	local joint = model:FindFirstChild("RightShoulder", true) or model:FindFirstChild("Right Shoulder", true)
-	if not joint or not joint:IsA("Motor6D") then
-		return
+	local body = bodyOf(d.model)
+	body.turn += 1 -- a newer move takes over from an older one
+	local mine = body.turn
+	for i, frame in frames do
+		for key, j in body.joints do
+			tween(j.joint, frame[1], { C0 = posed(key, j, frame[key]) }, if i == 1 then Enum.EasingStyle.Quad else Enum.EasingStyle.Back)
+		end
+		task.wait(frame[1])
+		if body.turn ~= mine or not d.model.Parent then
+			return
+		end
 	end
-	swinging[model] = true
-	local base = joint.C0
-	local r6 = joint.Name == "Right Shoulder"
-	local function pose(deg)
-		return base * (if r6 then CFrame.Angles(0, 0, math.rad(deg)) else CFrame.Angles(math.rad(deg), 0, 0))
+	for _, j in body.joints do
+		tween(j.joint, 0.14, { C0 = j.rest })
 	end
-	tween(joint, 0.08, { C0 = pose(if d.heavy then 160 else 120) })
-	task.wait(0.08)
-	tween(joint, 0.1, { C0 = pose(25) }, Enum.EasingStyle.Back)
-	task.wait(0.16)
-	tween(joint, 0.12, { C0 = base })
-	task.wait(0.12)
-	joint.C0 = base
-	swinging[model] = nil
 end
 
 RS.Remotes.Effect.OnClientEvent:Connect(function(kind, data)
@@ -206,7 +343,7 @@ RunService.Heartbeat:Connect(function(dt)
 	for id, s in shots do
 		s.pos += s.vel * dt
 		s.vel -= v(0, s.g * dt, 0)
-		s.part.CFrame = CFrame.new(s.pos)
+		s.part.CFrame = if s.vel.Magnitude > 0.1 then CFrame.lookAlong(s.pos, s.vel) else CFrame.new(s.pos)
 		if os.clock() > s.dies + 0.3 then
 			s.part:Destroy()
 			shots[id] = nil

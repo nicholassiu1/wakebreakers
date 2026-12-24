@@ -183,7 +183,7 @@ local function outpost(island)
 	light.Color, light.Range, light.Brightness = lamp.Color, 60, 2
 	light.Parent = lamp
 
-	-- the three services, facing the plaza
+	-- the four services, facing the plaza
 	local function service(angle, text, promptName, action, color)
 		local dir = Vector3.new(math.sin(angle), 0, math.cos(angle))
 		local at = base + dir * 36
@@ -197,6 +197,7 @@ local function outpost(island)
 	service(0, "Voyage Board", "Board", "Take a voyage", rgb(70, 130, 160))
 	service(math.pi / 2, "Chest Merchant", "Merchant", "Sell chest", rgb(206, 150, 50))
 	service(-math.pi / 2, "Shipwright", "Shipwright", "Upgrade ship", rgb(176, 78, 58))
+	service(math.pi, "Harbour Recruiter", "Recruiter", "See characters", rgb(120, 92, 170))
 
 	-- one pier and one berth per crew
 	for i, f in Characters.Factions do

@@ -62,7 +62,13 @@ rb.implementMethod("BasePart", "SetNetworkOwner", function() end)
 rb.implementMethod("PhysicsService", "RegisterCollisionGroup", function() end)
 rb.implementMethod("PhysicsService", "CollisionGroupSetCollidable", function() end)
 rb.implementMethod("Workspace", "GetServerTimeNow", function() return clock end)
-rb.implementMethod("DataStoreService", "GetDataStore", function() error("no datastore here") end)
+local saves = {}
+rb.implementMethod("DataStoreService", "GetDataStore", function()
+	return {
+		GetAsync = function(_, key) return saves[key] end,
+		UpdateAsync = function(_, key, change) saves[key] = change(saves[key]) end,
+	}
+end)
 rb.implementMethod("DataModel", "BindToClose", function() end)
 rb.implementMethod("Humanoid", "MoveTo", function(i, p) data(i).goal = p end)
 rb.implementMethod("Humanoid", "TakeDamage", function(i, n)
@@ -109,7 +115,18 @@ local function cast(_, origin, dir, params)
 	return nil
 end
 rb.implementMethod("Workspace", "Raycast", cast)
+local bodies = {} -- people that shots can hit; filled by the crew tests
 rb.implementMethod("Workspace", "Spherecast", function(_, o, r, d, params)
+	for _, p in bodies do
+		local root = p.Character and p.Character.PrimaryPart
+		if root and not table.find(params.FilterDescendantsInstances, p.Character) then
+			local along = math.clamp((root.Position - o):Dot(d) / d:Dot(d), 0, 1)
+			local at = o + d * along
+			if (at - root.Position).Magnitude < r + 1.5 then
+				return { Position = at, Instance = root, Material = rb.Enum.Material.Plastic, Distance = d.Magnitude * along }
+			end
+		end
+	end
 	for _, m in workspace.Ships:GetChildren() do
 		local l = m.PrimaryPart.CFrame:PointToObjectSpace(o + d)
 		if math.abs(l.X) < 10 and math.abs(l.Z) < 30 and l.Y > -10 and l.Y < 4 and not table.find(params.FilterDescendantsInstances, m) then
@@ -143,6 +160,7 @@ rb.implementMethod("Player", "LoadCharacterWithHumanoidDescriptionAsync", functi
 	limb("UpperTorso", V3.new(2, 1.6, 1), V3.new(0, 3.2, 0))
 	limb("RightHand", V3.new(1, 0.3, 1), V3.new(1.5, 2.1, 0))
 	local h = rb.Instance.new("Humanoid")
+	h.MoveDirection, h.MaxHealth, h.Health = V3.new(), 100, 100
 	h.Parent = m
 	m.Parent = workspace
 	p.Character = m
@@ -183,6 +201,7 @@ env = {
 	end,
 }
 local heart = game:GetService("RunService").Heartbeat
+local ghostSeen = false
 local function advance(seconds)
 	for _ = 1, math.ceil(seconds * 30) do
 		clock += 1 / 30
@@ -195,7 +214,8 @@ local function advance(seconds)
 			assert(ok, err)
 		end
 		heart:Fire(1 / 30)
-		for _, m in workspace.Ships:GetChildren() do -- pretend physics: move ships to their targets
+		for _, m in workspace.Ships:GetChildren() do
+			ghostSeen = ghostSeen or m:GetAttribute("DisplayName") == "The Unlit" -- pretend physics: move ships to their targets
 			local a = m.PrimaryPart:FindFirstChildOfClass("AlignPosition")
 			local o = m.PrimaryPart:FindFirstChildOfClass("AlignOrientation")
 			m:PivotTo(CF.new(a.Position) * o.CFrame)
@@ -224,6 +244,20 @@ local choose = Remotes.ChooseCharacter.OnServerInvoke
 
 if process.args[1] ~= "export" then
 	local Characters = env.require(game:GetService("ReplicatedStorage").Shared.Characters)
+	check("locked character refused", choose(me, "Duffy") == false)
+	local Data = mod("Data")
+	local unlock = Remotes.Unlock.OnServerInvoke
+	check("cannot buy without Berries", unlock(me, "Duffy") == false and not Data.owns(me, "Duffy"))
+	check("bad unlock refused", unlock(me, "Nobody") == false and unlock(me, 5) == false)
+	me.leaderstats.Berries.Value = 1100
+	check("unlock works", unlock(me, "Duffy") == true and me.leaderstats.Berries.Value == 100)
+	check("cannot buy twice", unlock(me, "Duffy") == false and me.leaderstats.Berries.Value == 100)
+	advance(0.1)
+	local again = rb.Instance.new("Player")
+	again.UserId = 77
+	Data.join(again)
+	check("unlocks and Berries are saved", Data.owns(again, "Duffy") and not Data.owns(again, "Shangs") and again.leaderstats.Berries.Value == 100)
+	for _, c in Characters.List do Data.grant(me, c.id) end
 	for _, c in Characters.List do -- every character spawns and uses everything without erroring
 		check("choose " .. c.id, choose(me, c.id) == true)
 		advance(0.1)
@@ -237,7 +271,7 @@ if process.args[1] ~= "export" then
 	check("bad id refused", choose(me, "Nobody") == false and choose(me, 5) == false)
 
 	-- sail out, voyage, dig, carry, sell
-	choose(me, "Juno")
+	choose(me, "Duffy")
 	local ship = Ships.of("Rustwake")
 	local World = mod("World")
 	World.prompts.Board.Triggered:Fire(me)
@@ -274,12 +308,12 @@ if process.args[1] ~= "export" then
 	check("chest rides on the ship", chest.PrimaryPart.Hold.Part0 == ship.root)
 	chest.PrimaryPart.PickUp.Triggered:Fire(me)
 	World.prompts.Merchant.Triggered:Fire(me)
-	check("chest sold for gold", me.leaderstats.Gold.Value >= 120 and Treasure.carriedBy(me) == nil)
+	check("chest sold for Berries", me.leaderstats.Berries.Value >= 120 and Treasure.carriedBy(me) == nil)
 
 	-- fight a wraith
 	local foe = Combat.enemies:GetChildren()[1]
 	me.Character:PivotTo(CF.new(foe.PrimaryPart.Position + V3.new(0, 0, 4)))
-	local gold = me.leaderstats.Gold.Value
+	local gold = me.leaderstats.Berries.Value
 	me.Character.Humanoid.Health = 120
 	for _ = 1, 12 do
 		if foe.Parent and foe.Humanoid.Health > 0 then
@@ -288,7 +322,7 @@ if process.args[1] ~= "export" then
 		end
 	end
 	check("wraith beaten", foe.Parent == nil or foe.Humanoid.Health == 0)
-	check("kill pays", me.leaderstats.Gold.Value > gold)
+	check("kill pays", me.leaderstats.Berries.Value > gold)
 
 	-- cannon duel: leaks, water, sinking, replacement
 	local enemy = Ships.spawn("Unlit", { name = "Test hulk", hull = rb.Color3.new(), sail = rb.Color3.new(), trim = rb.Color3.new(), glow = rb.Color3.new() }, { x = 500, z = 0, heading = 0 })
@@ -327,14 +361,14 @@ if process.args[1] ~= "export" then
 	check("respawned", me.Character ~= old and me.Character.Humanoid.Health > 0)
 
 	-- shop
-	me.leaderstats.Gold.Value = 1000
+	me.leaderstats.Berries.Value = 1000
 	me.Character:PivotTo(CF.new(World.prompts.Shipwright.Parent.Position))
 	Remotes.Buy.OnServerEvent:Fire(me, "Hull")
-	check("upgrade bought", Ships.upgrades.Rustwake.Hull == 1 and me.leaderstats.Gold.Value == 750)
+	check("upgrade bought", Ships.upgrades.Rustwake.Hull == 1 and me.leaderstats.Berries.Value == 750)
 
 	-- crews, not factions, decide friend or foe
 	local arena = V3.new(-500, 10, -80) -- open water, outside the harbour truce
-	local extras = {}
+	local extras = bodies
 	local function recruit(name, id, crew, offset)
 		local p = rb.Instance.new("Player")
 		p.Name, p.DisplayName, p.UserId, p.Parent = name, name, 100 + #extras, players
@@ -351,46 +385,248 @@ if process.args[1] ~= "export" then
 		for _, p in extras do p.Character.Humanoid.MaxHealth, p.Character.Humanoid.Health = 100, 50 end
 	end
 	local function hp(p) return p.Character.Humanoid.Health end
-	local redIsao = recruit("RedIsao", "Isao", "Red", V3.new(0, 0, 0))
-	local redNils = recruit("RedNils", "Nils", "Red", V3.new(1, 0, -4))
-	local blueIsao = recruit("BlueIsao", "Isao", "Blue", V3.new(-1, 0, -4))
-	local blueJuno = recruit("BlueJuno", "Juno", "Blue", V3.new(0, 0, -5))
+	local redSazuke = recruit("RedSazuke", "Sazuke", "Red", V3.new(0, 0, 0))
+	local redShangs = recruit("RedShangs", "Shangs", "Red", V3.new(1, 0, -4))
+	local blueSazuke = recruit("BlueSazuke", "Sazuke", "Blue", V3.new(-1, 0, -4))
+	local blueDuffy = recruit("BlueDuffy", "Duffy", "Blue", V3.new(0, 0, -5))
 	reset()
-	Combat.use(redIsao, 0, V3.new(0, 0, -1))
-	check("same faction, other crew: slash hurts", hp(blueIsao) < 50)
-	check("other faction, same crew: slash spares", hp(redNils) == 50)
+	Combat.use(redSazuke, 0, V3.new(0, 0, -1))
+	check("same faction, other crew: slash hurts", hp(blueSazuke) < 50)
+	check("other faction, same crew: slash spares", hp(redShangs) == 50)
 	reset()
-	Combat.use(blueJuno, 2, V3.new(0, 0, 1))
-	check("nova hurts both rival factions", hp(redIsao) < 50 and hp(redNils) < 50)
-	check("nova spares a mixed-faction crewmate", hp(blueIsao) == 50)
+	Combat.use(blueDuffy, 2, V3.new(0, 0, 1))
+	advance(0.4) -- wind-up
+	check("nova hurts both rival factions", hp(redSazuke) < 50 and hp(redShangs) < 50)
+	check("nova spares a mixed-faction crewmate", hp(blueSazuke) == 50)
 	reset()
-	Combat.shoot({ crew = "Blue", player = blueJuno, model = blueJuno.Character }, arena, V3.new(0, 0, -1), { damage = 10, blast = 12, life = 0.1 }, nil)
+	Combat.shoot({ crew = "Blue", player = blueDuffy, model = blueDuffy.Character }, arena, V3.new(0, 0, -1), { damage = 10, blast = 12, life = 0.1 }, nil)
 	advance(0.3)
-	check("shot hurts rivals only", hp(redIsao) == 40 and hp(redNils) == 40 and hp(blueIsao) == 50)
+	check("shot hurts rivals only", hp(redSazuke) < 50 and hp(redShangs) < 50 and hp(blueSazuke) == 50)
 	reset()
-	Combat.use(redNils, 1, V3.new(0, 0, -1))
-	check("healing reaches a mixed-faction crewmate", hp(redIsao) == 70)
-	check("healing skips a same-faction rival", hp(blueJuno) == 50)
+	redShangs:SetAttribute("Ult", 100)
+	Combat.use(redShangs, 3, V3.new(0, 0, -1))
+	advance(0.8)
+	check("healing reaches a mixed-faction crewmate", hp(redSazuke) == 70)
+	check("healing skips the other crew", hp(blueDuffy) < 50)
 	local paint = { faction = "Rustwake", name = "Twin", hull = rb.Color3.new(), sail = rb.Color3.new(), trim = rb.Color3.new(), glow = rb.Color3.new() }
+	-- kits, on open water. `duel` puts a fresh pair face to face and returns them.
+	local function duel(a, b, gap)
+		for _, p in extras do
+			if p.Character then p.Character:PivotTo(CF.new(0, -500 - p.UserId, 0)) end
+		end
+		local p, q = recruit(a, a, "Red", V3.new(0, 0, 0)), recruit(b, b, "Blue", V3.new(0, 0, -(gap or 5)))
+		for _, o in { p, q } do o.Character.Humanoid.MaxHealth, o.Character.Humanoid.Health = 1000, 1000 end
+		return p, q
+	end
+	local function lost(p) return 1000 - hp(p) end
+	local ahead = V3.new(0, 0, -1)
+	local function near(a, b) return math.abs(a - b) < 0.01 end
+
+	local p, q = duel("Kaguna", "Duffy")
+	local took = {}
+	for i = 1, 5 do
+		local was = hp(q)
+		Combat.use(p, 0, ahead)
+		took[i] = was - hp(q)
+		advance(if i == 4 then 0.85 else 0.42)
+	end
+	local g = Characters.ById.Kaguna
+	check("three hits, then the finisher, then over again", near(took[1], g.basic.damage) and near(took[3], g.basic.damage) and near(took[4], g.finisher.damage) and near(took[5], g.basic.damage))
+	advance(1.5)
+	local was = hp(q)
+	Combat.use(p, 0, ahead) Combat.use(p, 0, ahead)
+	check("spamming cannot beat the rhythm", near(was - hp(q), g.basic.damage))
+	advance(1.5)
+	check("fighting charges the ultimate for both", p:GetAttribute("Ult") > 0 and q:GetAttribute("Ult") > 0 and p:GetAttribute("Ult") > q:GetAttribute("Ult"))
+
+	p, q = duel("Duffy", "Aizel")
+	Combat.use(q, 2, ahead)
+	Combat.use(p, 0, ahead)
+	check("a guard blocks the hit and answers it", lost(q) == 0 and lost(p) == Characters.ById.Aizel.abilities[2].reply.damage)
+	check("a mirage puts her behind the attacker", q.Character.PrimaryPart.Position.Z > p.Character.PrimaryPart.Position.Z)
+	advance(1)
+	Combat.use(p, 0, V3.new(0, 0, 1))
+	check("a guard only works once", lost(q) > 0)
+
+	p, q = duel("Duffy", "Gozo")
+	Combat.use(p, 0, ahead)
+	check("Gozo: the first hit never arrives", lost(q) == 0)
+	advance(0.42)
+	Combat.use(p, 0, ahead)
+	check("Gozo: the second does", lost(q) == 8)
+
+	p, q = duel("Kaguna", "Duffy", 3)
+	Combat.use(p, 1, ahead)
+	advance(2)
+	check("a fan lands three hits at most", lost(q) > 0 and lost(q) <= 33)
+	p, q = duel("Sukuma", "Duffy")
+	Combat.use(p, 0, ahead)
+	advance(3.5)
+	check("Sukuma: slivers keep hurting", lost(q) == 7 + 6)
+
+	p, q = duel("Itatori", "Duffy")
+	for _ = 1, 3 do Combat.use(p, 0, ahead) advance(0.42) end
+	was = hp(q)
+	Combat.use(p, 2, ahead)
+	check("Itatori: an ability collects the debt", was - hp(q) == 20 + 3 * 4)
+
+	p, q = duel("Ichiko", "Duffy")
+	Combat.use(p, 0, ahead) advance(0.42)
+	was = hp(q)
+	Combat.use(p, 0, ahead)
+	check("Ichiko: hits in a row grow", near(was - hp(q), 10.5))
+
+	p, q = duel("Sanzi", "Duffy")
+	Combat.use(p, 1, V3.new(0, 0, 1))
+	advance(0.1)
+	was = hp(q)
+	Combat.use(p, 0, ahead)
+	check("Sanzi: hotter after an ability", near(was - hp(q), 8 * 1.35))
+	advance(8)
+	p:SetAttribute("Ult", 100)
+	Combat.use(p, 3, ahead)
+	advance(3.6)
+	was = hp(q)
+	Combat.use(p, 0, ahead)
+	check("Sanzi: ultimate empowers attacks", near(was - hp(q), 12))
+
+	p, q = duel("Rulia", "Duffy")
+	Combat.hit({ crew = "Red" }, { model = q.Character, hum = q.Character.Humanoid, root = q.Character.HumanoidRootPart }, { slow = 0.5 }, arena)
+	Combat.use(p, 0, ahead)
+	check("Rulia: slowed enemies are brittle", near(lost(q), 9 * 1.25))
+
+	p, q = duel("Narudo", "Duffy")
+	p.Character.Humanoid.Health = 300
+	Combat.use(p, 0, ahead)
+	check("Narudo: hits harder when hurt", near(lost(q), 7 * 1.2))
+
+	p, q = duel("Ishita", "Duffy", 28)
+	Combat.shoot({ crew = "Red", player = p, model = p.Character, slot = 1 }, arena + V3.new(0, 0, -28), ahead, { damage = 10, life = 0.01 }, nil)
+	advance(0.1)
+	check("Ishita: far hits carry", near(lost(q), 12))
+
+	p, q = duel("Duffy", "Zoko")
+	q.Character:PivotTo(CF.lookAt(arena + V3.new(0, 0, -5), arena))
+	Combat.use(p, 0, ahead)
+	check("Zoko: tougher from the front", near(lost(q), 8 * 0.8))
+	advance(0.42)
+	q.Character:PivotTo(CF.lookAt(arena + V3.new(0, 0, -5), arena + V3.new(0, 0, -50)))
+	was = hp(q)
+	Combat.use(p, 0, ahead)
+	check("Zoko: not from behind", near(was - hp(q), 8))
+
+	p, q = duel("Duffy", "Kaguna")
+	Combat.use(p, 0, ahead)
+	check("Kaguna: tougher while still", near(lost(q), 6.4))
+	advance(0.42)
+	q.Character.Humanoid.MoveDirection = V3.new(1, 0, 0)
+	was = hp(q)
+	Combat.use(p, 0, ahead)
+	check("Kaguna: not while walking", near(was - hp(q), 8))
+
+	p, q = duel("Duffy", "Ichiko")
+	local shangs = recruit("Shangs", "Shangs", "Blue", V3.new(0, 0, -20))
+	Combat.use(p, 0, ahead)
+	check("Shangs: crewmates near him take less", near(lost(q), 8 * 0.88))
+	shangs.Character:PivotTo(CF.new(0, -900, 0))
+
+	p, q = duel("Mezumi", "Duffy")
+	local second = recruit("Second", "Sazuke", "Blue", V3.new(9, 0, -9))
+	second.Character.Humanoid.MaxHealth, second.Character.Humanoid.Health = 1000, 1000
+	local aim = V3.new(-0.7, 0, -1).Unit
+	for _ = 1, 3 do Combat.use(p, 0, aim) advance(0.42) end
+	check("Mezumi: no jump before the fourth hit", lost(second) == 0 and lost(q) == 21)
+	Combat.use(p, 0, ahead)
+	check("Mezumi: the fourth hit jumps", lost(second) == 10)
+
+	p, q = duel("Sazuke", "Duffy")
+	Combat.use(p, 1, V3.new(0, 0, 1))
+	local lunge, volley = p:GetAttribute("Ready1"), nil
+	Combat.use(p, 2, ahead)
+	volley = p:GetAttribute("Ready2")
+	advance(2)
+	check("Sazuke: a hit shortens the other ability", p:GetAttribute("Ready1") <= lunge and p:GetAttribute("Ready2") <= volley and (p:GetAttribute("Ready1") < lunge or p:GetAttribute("Ready2") < volley))
+
+	p, q = duel("Aizel", "Duffy", 14)
+	recruit("Pair", "Sazuke", "Blue", V3.new(1, 0, -17))
+	Combat.use(p, 1, ahead)
+	local ready = p:GetAttribute("Ready1")
+	advance(0.5)
+	check("Aizel: catching two refunds cooldowns", near(ready - p:GetAttribute("Ready1"), 3))
+
+	p, q = duel("Duffy", "Obido")
+	Combat.use(q, 2, ahead)
+	Combat.use(p, 0, ahead)
+	check("Obido: attacks pass through", lost(q) == 0)
+	advance(1.7)
+	Combat.use(p, 0, ahead)
+	check("Obido: but not for long", lost(q) == 8)
+
+	p, q = duel("Narudo", "Duffy", 40)
+	Combat.use(p, 2, V3.new(1, 0, -0.4).Unit) -- thrown well wide
+	advance(2.4)
+	check("paper doubles hunt down their target", lost(q) > 0)
+
+	p, q = duel("Obido", "Duffy")
+	p.Character:SetAttribute("BaseSpeed", 10)
+	Combat.use(p, 1, ahead)
+	check("Obido: quick after an ability", near(p.Character.Humanoid.WalkSpeed, 12.5))
+
+	advance(7) -- let the dust settle
+	p, q = duel("Ichiko", "Duffy")
+	local target = { model = q.Character, hum = q.Character.Humanoid, root = q.Character.HumanoidRootPart }
+	Combat.hit({ crew = "Red" }, target, { stun = 0.5 }, arena)
+	local first = q.Character:GetAttribute("StunnedUntil")
+	advance(0.6)
+	Combat.hit({ crew = "Red" }, target, { stun = 0.5 }, arena)
+	check("stuns cannot be chained", q.Character:GetAttribute("StunnedUntil") == first)
+	advance(2.5)
+	p:SetAttribute("Ult", 100)
+	Combat.use(p, 3, ahead)
+	advance(0.85)
+	was = hp(q)
+	Combat.hit({ crew = "Blue" }, { model = p.Character, hum = p.Character.Humanoid, root = p.Character.HumanoidRootPart }, { stun = 1 }, arena)
+	advance(2.5)
+	check("a stun cuts an ultimate short", hp(q) == was and was < 1000)
+	Combat.hit({ crew = "Red" }, target, { mark = 1.2 }, arena)
+	was = hp(q)
+	Combat.hit({ crew = "Red" }, target, { damage = 10 }, arena)
+	check("marked enemies take more", near(was - hp(q), 12))
+
+	-- every ultimate, one at a time: refused uncharged, spends the meter, and hurts or helps
+	for _, c in Characters.List do
+		p, q = duel(c.id, "Duffy", 8)
+		local before = #sent
+		Combat.use(p, 3, ahead)
+		check(c.id .. " ultimate needs charge", #sent == before)
+		p:SetAttribute("Ult", 100)
+		Combat.use(p, 3, ahead)
+		check(c.id .. " ultimate spends the meter", p:GetAttribute("Ult") == 0)
+		advance(3.5)
+		check(c.id .. " ultimate does something", lost(q) > 0 or c.ultimate.kind == "empower")
+	end
+
+	for _, body in { redSazuke, blueSazuke } do body.Character:PivotTo(CF.new(arena)) end
 	local redShip = Ships.spawn("Red", paint, { x = -500, z = 100, heading = 0 })
 	local blueShip = Ships.spawn("Blue", paint, { x = -400, z = 100, heading = 0 })
 	check("same-faction ships belong to their own crews", Ships.of("Red") == redShip and Ships.of("Blue") == blueShip)
 	for _, target in { redShip, blueShip } do
-		Combat.shoot({ crew = "Red", player = redIsao, model = redIsao.Character }, target.root.Position, V3.new(0, 0, -1), { hull = 30, life = 0.1 }, nil)
+		Combat.shoot({ crew = "Red", player = redSazuke, model = redSazuke.Character }, target.root.Position, V3.new(0, 0, -1), { hull = 30, life = 0.1 }, nil)
 	end
 	advance(0.3)
 	check("shot leaks the rival ship only", Ships.leakCount(redShip) == 0 and Ships.leakCount(blueShip) == 1)
-	check("a taken character is still refused", choose(me, "Isao") == false)
+	check("two players can pick the same character", choose(me, "Sazuke") == true)
 	check("choosing a character still joins the faction crew", me:GetAttribute("Crew") == me:GetAttribute("Faction"))
 	for _, p in extras do
 		table.remove(roster, table.find(roster, p))
 		p.Character:Destroy()
 	end
+	table.clear(extras)
 
 	-- the ghost ship arrives and roams without errors
 	me.Character.Humanoid.Health = 1e6
-	advance(90)
-	check("ghost ship is out there", Ships.of("Unlit") ~= nil)
+	advance(if ghostSeen then 20 else 90)
+	check("the ghost ship came", ghostSeen)
 
 	-- client: build every screen, refresh the HUD in each state, play every effect the server sent
 	advance(1)
@@ -408,6 +644,8 @@ if process.args[1] ~= "export" then
 	env.UDim = rb.UDim
 	env.warn = warn
 	local cm = function(name) return env.require(client[name]) end
+	prop("Player", "AttributeChanged", signal)
+	rb.implementMethod("RemoteFunction", "InvokeServer", function(i, ...) return i.OnServerInvoke(me, ...) end)
 	for _, class in { "TextButton" } do prop(class, "Activated", signal) end
 	prop("RunService", "RenderStepped", signal)
 	for _, name in { "Effect", "Notify", "Impulse" } do data(Remotes[name]).OnClientEvent = signal() end
@@ -442,7 +680,7 @@ if process.args[1] ~= "export" then
 			advance(0.1)
 		end
 	end
-	for _, kind in { "projectile", "impact", "muzzle", "slash", "nova", "zone", "buff", "number", "swing" } do
+	for _, kind in { "projectile", "impact", "muzzle", "slash", "nova", "zone", "buff", "number", "swing", "steer" } do
 		check("effect drawn: " .. kind, seen[kind] ~= nil)
 	end
 	print(n .. " smoke checks passed")

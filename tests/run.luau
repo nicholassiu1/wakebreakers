@@ -32,19 +32,65 @@ local M = load("src/shared/ShipMath.luau")
 check("16 characters", #Characters.List == 16)
 local perFaction = {}
 local combat = fs.readFile("src/server/Combat.luau")
+local effects = fs.readFile("src/client/Effects.luau")
+local Poses = load("src/shared/Poses.luau")
+local joints = { RS = true, LS = true, RH = true, LH = true, W = true }
+local function describe(x)
+	if type(x) ~= "table" then return tostring(x) end
+	local keys, out = {}, {}
+	for k in x do table.insert(keys, k) end
+	table.sort(keys, function(p, q) return tostring(p) < tostring(q) end)
+	for _, k in keys do table.insert(out, tostring(k) .. "=" .. describe(x[k])) end
+	return "{" .. table.concat(out, ",") .. "}"
+end
+local seenPose, seenPassive, seenName, tiers = {}, {}, {}, {}
 for _, c in Characters.List do
 	perFaction[c.faction] = (perFaction[c.faction] or 0) + 1
+	tiers[c.faction .. c.tier] = (tiers[c.faction .. c.tier] or 0) + 1
 	check(c.id .. " has a look", Costume.Looks[c.id] ~= nil)
-	check(c.id .. " has two abilities", #c.abilities == 2)
-	for _, a in c.abilities do
-		check(c.id .. " ability kind " .. a.kind, combat:find("function kinds." .. a.kind, 1, true) ~= nil)
-		check(c.id .. " cooldown", a.cd > 0)
-	end
 	check(c.id .. " costume builds", #Costume.dummy(c.id):GetDescendants() > 20)
+	check(c.id .. " element is drawn", c.element ~= nil and effects:find("\n\t" .. c.element .. " = function", 1, true) ~= nil)
+	check(c.id .. " has a price", Config.Unlocks[c.tier] ~= nil)
+	-- the kit: passive, regular attack, finisher, two abilities, ultimate
+	check(c.id .. " has two abilities", #c.abilities == 2)
+	local function move(m, label)
+		check(c.id .. " " .. label .. " kind " .. m.kind, combat:find("function kinds." .. m.kind, 1, true) ~= nil)
+		if m.kind == "projectile" and (m.count or 1) > 1 then
+			check(c.id .. " " .. label .. " fan is capped", m.maxHits ~= nil or m.count == 2)
+		end
+		for i, step in m.steps or {} do move(step, label .. " step " .. i) end
+	end
+	for label, m in { basic = c.basic, finisher = c.finisher, Q = c.abilities[1], R = c.abilities[2], ultimate = c.ultimate } do
+		move(m, label)
+		check(m.name .. " is used once", not seenName[m.name])
+		seenName[m.name] = true
+	end
+	for _, a in c.abilities do check(c.id .. " cooldown", a.cd > 0 and #a.desc > 0) end
+	check(c.id .. " finisher hits harder", c.finisher.damage * (c.finisher.maxHits or 1) > c.basic.damage)
+	check(c.id .. " ultimate has a wind-up", c.ultimate.windup >= 0.5 and #c.ultimate.desc > 0)
+	check(c.id .. " passive is its own", not seenPassive[c.passive.kind])
+	seenPassive[c.passive.kind] = true
+	check(c.id .. " passive runs", combat:find('"' .. c.passive.kind .. '")', 1, true) ~= nil)
+	-- body motion: seven moves, none shared with any other character
+	check(c.id .. " has seven poses", #Poses[c.id] == 7)
+	for i, frames in Poses[c.id] do
+		local total = 0
+		for _, frame in frames do
+			total += frame[1]
+			for key in frame do check(c.id .. " joint " .. key, key == 1 or joints[key]) end
+		end
+		check(c.id .. " swing " .. i .. " fits its gap", i > 4 or total <= (if i == 4 then Config.Combat.FINISHER_GAP else Config.Combat.HIT_GAP))
+		local shape = describe(frames)
+		check(c.id .. " pose " .. i .. " is unique", not seenPose[shape])
+		seenPose[shape] = true
+	end
 end
 for _, f in Characters.Factions do
 	check(f.id .. " has four", perFaction[f.id] == 4)
+	for tier = 1, 4 do check(f.id .. " has one tier " .. tier, tiers[f.id .. tier] == 1) end
 end
+
+check("tier 1 is free and prices rise", Config.Unlocks[1] == 0 and Config.Unlocks[2] < Config.Unlocks[3] and Config.Unlocks[3] < Config.Unlocks[4])
 
 -- sailing
 local cfg = Config.Ship

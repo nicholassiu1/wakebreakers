@@ -88,7 +88,7 @@ Treasure.onSold = function(player, value, name)
 			Data.add(p, value)
 		end
 	end
-	Treasure.tell(id, name .. " sold! +" .. value .. " gold for everyone in the crew.")
+	Treasure.tell(id, name .. " sold! +" .. value .. " Berries for everyone in the crew.")
 end
 
 -- spawning ---------------------------------------------------------------------------
@@ -162,10 +162,8 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	if spawning[player] then
 		return false, "Already spawning"
 	end
-	for _, p in Players:GetPlayers() do
-		if p ~= player and p:GetAttribute("Character") == id then
-			return false, def.name .. " is already taken"
-		end
+	if not Data.owns(player, id) then
+		return false, "Unlock " .. def.name .. " first"
 	end
 	local _, root = Util.living(player.Character)
 	if root and root.Position.Magnitude > Config.SAFE_RADIUS then
@@ -176,9 +174,7 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	player:SetAttribute("Character", id)
 	player:SetAttribute("Faction", def.faction)
 	player:SetAttribute("Crew", def.faction) -- one crew per faction in this mode
-	Combat.forget(player) -- a new character starts with fresh cooldowns
-	player:SetAttribute("Ready1", nil)
-	player:SetAttribute("Ready2", nil)
+	Combat.forget(player) -- a new character starts with fresh cooldowns and an empty ultimate
 	player.Team = Teams:FindFirstChild(Characters.FactionById[def.faction].name)
 	local crew = player:GetAttribute("Crew")
 	if not Ships.of(crew) then
@@ -186,6 +182,18 @@ Remotes.ChooseCharacter.OnServerInvoke = function(player, id)
 	end
 	spawnPlayer(player, false)
 	return true
+end
+
+Remotes.Unlock.OnServerInvoke = function(player, id)
+	local _, root = Util.living(player.Character)
+	if root and root.Position.Magnitude > Config.SAFE_RADIUS then
+		return false, "You can only unlock characters at Lanternfall"
+	end
+	local ok, why = Data.buy(player, id)
+	if ok then
+		task.spawn(Data.save, player)
+	end
+	return ok, why
 end
 
 -- requests from clients ----------------------------------------------------------------
@@ -230,7 +238,7 @@ Remotes.Buy.OnServerEvent:Connect(function(player, key)
 	if levels[key] >= up.max then
 		Remotes.Notify:FireClient(player, up.name .. " is already maxed out.")
 	elseif gold.Value < cost then
-		Remotes.Notify:FireClient(player, "You need " .. cost - gold.Value .. " more gold.")
+		Remotes.Notify:FireClient(player, "You need " .. cost - gold.Value .. " more Berries.")
 	else
 		gold.Value -= cost
 		levels[key] += 1

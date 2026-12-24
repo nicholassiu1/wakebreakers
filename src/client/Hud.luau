@@ -23,15 +23,15 @@ local function bar(parent, props, color)
 end
 
 -- bottom centre: health and abilities
-local dock = UI.frame({ Size = O(400, 104), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
+local dock = UI.frame({ Size = O(536, 104), Position = UDim2.new(0.5, 0, 1, -12), AnchorPoint = Vector2.new(0.5, 1), BackgroundTransparency = 1 }, gui)
 local hpBack, hpFill = bar(dock, { Size = UDim2.new(1, 0, 0, 24), Position = O(0, 80) }, UI.coral)
 local hpText = UI.text("", 16, { Size = U(1, 1), Font = UI.title, ZIndex = 3 }, hpBack)
 local slots = {}
-for i = 0, 2 do
+for i = 0, 3 do
 	local b = UI.new("TextButton", { Text = "", Size = O(128, 70), Position = O(i * 136, 0), BackgroundColor3 = UI.panel, ClipsDescendants = true }, dock)
 	local stroke = UI.round(b, 12, UI.line)
 	local shade = UI.frame({ Size = U(1, 0), Position = U(0, 1), AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = UI.ink, BackgroundTransparency = 0.3, ZIndex = 2 }, b)
-	UI.text(({ [0] = "CLICK", "Q", "R" })[i], 13, { Size = O(60, 18), Position = O(8, 5), TextColor3 = UI.dim, TextXAlignment = LEFT, ZIndex = 3 }, b)
+	UI.text(({ [0] = "CLICK", "Q", "R", "F" })[i], 13, { Size = O(60, 18), Position = O(8, 5), TextColor3 = UI.dim, TextXAlignment = LEFT, ZIndex = 3 }, b)
 	local label = UI.text("Attack", 17, { Size = UDim2.new(1, -12, 0, 38), Position = O(6, 26), Font = UI.title, ZIndex = 3 }, b)
 	slots[i] = { stroke = stroke, shade = shade, label = label }
 	b.Activated:Connect(function()
@@ -39,10 +39,10 @@ for i = 0, 2 do
 	end)
 end
 
--- top left: gold and crew
+-- top left: Berries and crew
 local purse = UI.frame({ Size = O(220, 58), Position = O(12, 12), BackgroundTransparency = 0.15 }, gui)
 UI.round(purse, 12)
-local goldText = UI.text("0 gold", 24, { Size = UDim2.new(1, -20, 0, 28), Position = O(12, 4), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = LEFT }, purse)
+local goldText = UI.text("0 Berries", 24, { Size = UDim2.new(1, -20, 0, 28), Position = O(12, 4), Font = UI.title, TextColor3 = UI.gold, TextXAlignment = LEFT }, purse)
 local crewText = UI.text("", 14, { Size = UDim2.new(1, -20, 0, 18), Position = O(12, 34), TextColor3 = UI.dim, TextXAlignment = LEFT }, purse)
 
 -- left: ship panel
@@ -194,8 +194,15 @@ function Hud.update()
 		s.label.Text = if left > 0 then ab.name .. "  " .. math.ceil(left) else ab.name
 		s.stroke.Color = if left > 0 then UI.line else def.color
 	end
+	local combo = player:GetAttribute("Combo") or 0
+	slots[0].label.Text = if combo == 3 then def.finisher.name else def.basic.name .. " " .. combo + 1
+	slots[0].stroke.Color = if combo == 3 then UI.gold else def.color
+	local ult = player:GetAttribute("Ult") or 0
+	slots[3].shade.Size = U(1, 1 - ult / 100)
+	slots[3].label.Text = if ult >= 100 then def.ultimate.name else def.ultimate.name .. "  " .. math.floor(ult) .. "%"
+	slots[3].stroke.Color = if ult >= 100 then UI.gold else UI.line
 	local stats = player:FindFirstChild("leaderstats")
-	goldText.Text = (if stats and stats:FindFirstChild("Gold") then stats.Gold.Value else 0) .. " gold"
+	goldText.Text = (if stats and stats:FindFirstChild("Berries") then stats.Berries.Value else 0) .. " Berries"
 	crewText.Text = def.name .. ", " .. Characters.FactionById[def.faction].name
 	dropButton.Visible = char:GetAttribute("Carrying") == true
 
@@ -256,7 +263,7 @@ function Hud.update()
 		for key, b in buyButtons do
 			local up = Config.Upgrades[key]
 			local level = voyage and voyage:GetAttribute(key) or 0
-			b.Text = if level >= up.max then "Maxed" else "Lv " .. level + 1 .. ": " .. up.cost * (level + 1) .. "g"
+			b.Text = if level >= up.max then "Maxed" else "Lv " .. level + 1 .. ": " .. up.cost * (level + 1) .. " B"
 		end
 	end
 
